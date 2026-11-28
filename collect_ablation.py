@@ -44,7 +44,7 @@ def summarise(per_length):
         summary.append({
             'max_length': length,
             'seeds': sorted(scores),
-            'f1_values': [round(scores[seed], 6) for seed in sorted(scores)],
+            'f1_values': [scores[seed] for seed in sorted(scores)],
             'f1_mean': statistics.fmean(scores.values()),
             'f1_sd': statistics.stdev(scores.values()) if len(scores) > 1 else None,
             'f1_min': min(scores.values()),
