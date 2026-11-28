@@ -14,7 +14,7 @@ than TF-IDF" from "the transformer sees two-thirds less text".
 | Hyperparameters | 2 epochs, batch 32, learning rate 2e-5, weight decay 0.01, AdamW |
 | Precision / threads | bf16, 6 CPU threads, PyTorch 2.6.0 |
 | Machine | Apple M5 Pro, CPU only |
-| Varied setting | `max_length` only (128 vs 256); seeds 42, 43, 44 |
+| Varied setting | `max_length` only (128 vs 256); seeds 42–46 |
 
 Training runs never touch the deployed model: `train_transformer.py --out DIR --no-deploy`
 writes everything into its own directory, and `collect_ablation.py` copies the results into
@@ -22,41 +22,54 @@ writes everything into its own directory, and `collect_ablation.py` copies the r
 that happened to win on validation.
 
 ```bash
-for seed in 42 43 44; do
+for seed in 42 43 44 45 46; do
   .venv/bin/python train_transformer.py --model .cache/distilbert-base-uncased \
     --lengths 128 256 --epochs 2 --batch-size 32 --threads 6 --bf16 --seed $seed \
     --out .cache/exp/seed-$seed --no-deploy
 done
 .venv/bin/python collect_ablation.py --run .cache/exp/seed-42 \
-  --extra-run .cache/exp/seed-43 .cache/exp/seed-44
+  --extra-run .cache/exp/seed-43 .cache/exp/seed-44 .cache/exp/seed-45 .cache/exp/seed-46
 ```
 
 ## Validation-set results
 
-| Seed | 128 tokens F1 | 256 tokens F1 | Delta (pt) | 128 train (s) | 256 train (s) | Truncated at 128 | Truncated at 256 |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 42 | 97.43% | 97.76% | +0.33 | 207 | 469 | 72.1% | 49.3% |
-| 43 | 97.42% | 97.20% | −0.23 | 241 | 419 | 72.1% | 49.3% |
-| 44 | 97.25% | 97.80% | +0.55 | 230 | 457 | 72.1% | 49.3% |
-| **mean ± sd** | **97.37% ± 0.10** | **97.58% ± 0.34** | **+0.22 ± 0.39** | 226 | 448 | | |
+| Seed | 128 tokens F1 | 256 tokens F1 | Delta (pt) | 128 train (s) | 256 train (s) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 42 | 97.43% | 97.76% | +0.33 | 207 | 469 |
+| 43 | 97.42% | 97.20% | −0.23 | 241 | 419 |
+| 44 | 97.25% | 97.80% | +0.55 | 230 | 457 |
+| 45 | 97.49% | 97.77% | +0.28 | 210 | 406 |
+| 46 | 97.10% | 97.09% | −0.01 | 203 | 406 |
+| **mean ± sd** | **97.34% ± 0.16** | **97.52% ± 0.35** | **+0.18 ± 0.30** | 218 | 431 |
 
-On the validation split the two lengths are **not reliably different**: the per-seed delta
-changes sign, and the run-to-run spread of the 256-token model (0.34 pt) is larger than the
-average difference (0.22 pt).
+Paired t-test on the five per-seed deltas: t = 1.35, **p = 0.25**. On the validation split the
+two lengths are **not reliably different**: one seed has no change and one is negative, and the
+run-to-run spread of the 256-token model is twice that of the 128-token model.
+
+Truncation rate on the validation split: 72.1% at 128 tokens, 49.3% at 256 tokens.
 
 ## Test-set results
+
+Every configuration is evaluated on the test split, so the rows are not restricted to the
+configuration that won on validation.
 
 | Seed | 128 tokens F1 | 256 tokens F1 | Delta (pt) |
 | ---: | ---: | ---: | ---: |
 | 42 | 97.07% | 98.17% | +1.10 |
 | 43 | 97.05% | 97.64% | +0.59 |
 | 44 | 97.37% | 97.77% | +0.40 |
-| **mean ± sd** | **97.17% ± 0.18** | **97.86% ± 0.28** | **+0.69 ± 0.36** |
+| 45 | 97.08% | 97.46% | +0.38 |
+| 46 | 97.32% | 98.22% | +0.90 |
+| **mean ± sd** | **97.18% ± 0.15** | **97.85% ± 0.33** | **+0.67 ± 0.32** |
 
-All three seeds favour 256 tokens on the test split. With three paired observations the
-paired t-test gives p ≈ 0.08, so the direction is consistent but the sample is too small to
-call the difference significant; the honest summary is "256 tokens is probably better on
-unseen data, by roughly 0.4–1.1 points".
+Paired t-test: t = 4.75, **p = 0.009**. All five seeds favour 256 tokens, by 0.4 to 1.1 points.
+
+**The two splits disagree**, and the report should say so rather than pick the friendlier one:
+the same models are significantly better with 256 tokens on the test split but not on the
+validation split. The most likely explanation is split-level sampling noise — the 128-token
+model scores 97.34% on validation but 97.18% on test, so the two subsets are not equally
+difficult. With five seeds and one fixed split this cannot be resolved; a repeated-split study
+(three independent 5/1/1 splits) is the decisive experiment and is listed as future work.
 
 ## Where the gain comes from
 
@@ -79,30 +92,33 @@ mechanism the ablation was meant to test.
 | --- | ---: | ---: | ---: |
 | Linear SVM | 98.05% | [97.39, 98.64] | 35 |
 | DistilBERT, 128 tokens (deployed) | 97.06% | [96.29, 97.85] | 53 |
-| DistilBERT, 256 tokens (seed 42) | 98.17% | [97.52, 98.76] | 33 |
+| DistilBERT, 256 tokens, seed 42 | 98.17% | [97.52, 98.76] | 33 |
+| DistilBERT, 256 tokens, seed 46 | 98.22% | — | — |
 
-McNemar between the SVM and the 256-token model: 20 emails right only for the SVM, 22 right
-only for DistilBERT, **p = 0.88** — a statistical tie. The earlier one-point gap between the
-SVM and DistilBERT is therefore largely an input-length artefact rather than an advantage of
-the linear model.
+Across the five 256-token seeds the mean test F1 is 97.85%, still nominally below the SVM's
+98.05%, but the best runs are above it. McNemar between the SVM and the seed-42 256-token
+model: 20 emails right only for the SVM, 22 right only for DistilBERT, **p = 0.88** — a
+statistical tie. The original one-point gap between SVM and DistilBERT was therefore mostly an
+input-length artefact; the honest statement is "the two models are on the same level, with the
+remaining difference smaller than the seed-to-seed spread".
 
 ## Cost
 
-Training the 256-token model takes roughly 2.0–2.2× as long as the 128-token model on the
-same machine (≈450 s vs ≈225 s per run), and inference is slower as well because the
-sequence is longer. On this data that cost buys about +0.7 points of test F1 and removes
-half of the truncation — a trade-off worth stating explicitly in the report rather than
-assuming the transformer is simply "worse".
+Training the 256-token model takes about 2.0× as long on the same machine (≈431 s vs ≈218 s
+per run) and inference is slower as well because the sequence is longer. That cost buys about
++0.7 points of test F1 and removes half of the truncation, which is worth stating explicitly
+in the report instead of assuming the transformer is simply "worse".
 
 ## Limitations
 
-- Three seeds, one fixed split, two epochs, one machine, bf16 training.
-- Validation F1 is noisier for 256 tokens (sd 0.34 vs 0.10), so single-run comparisons of
-  the two lengths can easily point the wrong way.
+- Five seeds, one fixed split, two epochs, one machine, bf16 training.
+- Validation F1 is noisier for 256 tokens (sd 0.35 vs 0.16), so single-run comparisons of the
+  two lengths can easily point the wrong way.
+- Validation and test disagree on significance; repeated splits would settle it.
 - Longer training or a different epoch budget may move both rows; the ablation isolates the
   input length only under the fixed 2-epoch budget.
-- The 256-token model is not deployed; `artifacts/distilbert` and `artifacts/results.json`
-  still describe the 128-token model shown in the dashboard's main table.
+- The 256-token model is not deployed; `artifacts/distilbert`, `results.json` and the main
+  dashboard table still describe the 128-token model.
 
 Machine-readable results: `artifacts/length_ablation.json` (validation rows of the primary
 run), `artifacts/length_ablation_seeds.json` (validation, mean and sd over seeds),
