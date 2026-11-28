@@ -1,0 +1,396 @@
+{
+  "generated_at": "2026-11-28T16:56:04+08:00",
+  "split_sha256": "90b3d418ba242a3a8f22738031f2955ce2e679abeaaedfb8e51d3322ab0e23d0",
+  "results_sha256": "63cc81b838e1710036fa31e3dd30535ff2c56e9d8bf72447320bd1fcea18186f",
+  "model_files": {
+    "lr": {
+      "size": 22060017,
+      "sha256": "091874784c69549284ac02e7daac6df83c660c7fb22f2025c088f087b49243c1"
+    },
+    "svm": {
+      "size": 22059933,
+      "sha256": "840d903c1a96293cfb2283a5740955614e2b8db57a63975f067a5728b74a1cb3"
+    }
+  },
+  "train_samples": 12265,
+  "validation_samples": 2439,
+  "selection_rule": "C fixed at the main model validation-selected value; only ngram_range changes",
+  "tfidf_params": {
+    "min_df": 2,
+    "max_df": 0.98,
+    "max_features": 80000,
+    "sublinear_tf": true
+  },
+  "models": {
+    "Logistic Regression": {
+      "key": "lr",
+      "C": 2,
+      "unigram": {
+        "validation_f1": 0.9688506981740065,
+        "feature_count": 57303,
+        "top_terms": {
+          "safe": [
+            {
+              "term": "enron",
+              "weight": -8.197776761519698
+            },
+            {
+              "term": "the",
+              "weight": -6.243719244627717
+            },
+            {
+              "term": "2002",
+              "weight": -5.440897015697412
+            },
+            {
+              "term": "wrote",
+              "weight": -5.020262299491009
+            },
+            {
+              "term": "thanks",
+              "weight": -4.9971674004071005
+            },
+            {
+              "term": "url",
+              "weight": -4.9879516078632244
+            },
+            {
+              "term": "on",
+              "weight": -4.390273591544086
+            },
+            {
+              "term": "vince",
+              "weight": -4.338838774272458
+            },
+            {
+              "term": "language",
+              "weight": -4.05182903211778
+            },
+            {
+              "term": "date",
+              "weight": -3.9388613215814408
+            }
+          ],
+          "phishing": [
+            {
+              "term": "your",
+              "weight": 7.500180936024578
+            },
+            {
+              "term": "you",
+              "weight": 5.559551198716543
+            },
+            {
+              "term": "here",
+              "weight": 5.541378495224557
+            },
+            {
+              "term": "our",
+              "weight": 4.731006697695223
+            },
+            {
+              "term": "2005",
+              "weight": 4.662205154785574
+            },
+            {
+              "term": "remove",
+              "weight": 4.473184740815157
+            },
+            {
+              "term": "free",
+              "weight": 3.98027460745994
+            },
+            {
+              "term": "money",
+              "weight": 3.8689628733406565
+            },
+            {
+              "term": "sightings",
+              "weight": 3.803877833572989
+            },
+            {
+              "term": "no",
+              "weight": 3.380595108615721
+            }
+          ]
+        }
+      },
+      "unigram_bigram": {
+        "validation_f1": 0.9698600645855759,
+        "feature_count": 80000,
+        "top_terms": {
+          "safe": [
+            {
+              "term": "enron",
+              "weight": -7.659120639623608
+            },
+            {
+              "term": "the",
+              "weight": -5.3467806335790735
+            },
+            {
+              "term": "2002",
+              "weight": -4.738919364721256
+            },
+            {
+              "term": "thanks",
+              "weight": -4.712195075371832
+            },
+            {
+              "term": "wrote",
+              "weight": -4.338809502767916
+            },
+            {
+              "term": "vince",
+              "weight": -4.04502104002755
+            },
+            {
+              "term": "on",
+              "weight": -4.005184349402216
+            },
+            {
+              "term": "that",
+              "weight": -3.7232427798167285
+            },
+            {
+              "term": "language",
+              "weight": -3.6783860332065306
+            },
+            {
+              "term": "2001",
+              "weight": -3.658028590828283
+            }
+          ],
+          "phishing": [
+            {
+              "term": "your",
+              "weight": 7.0275988615543525
+            },
+            {
+              "term": "here",
+              "weight": 4.76801833733351
+            },
+            {
+              "term": "you",
+              "weight": 4.757732186902603
+            },
+            {
+              "term": "our",
+              "weight": 4.491092405437914
+            },
+            {
+              "term": "free",
+              "weight": 3.994776616352996
+            },
+            {
+              "term": "click here",
+              "weight": 3.829871243322111
+            },
+            {
+              "term": "2005",
+              "weight": 3.8191362288128583
+            },
+            {
+              "term": "remove",
+              "weight": 3.5591437649078714
+            },
+            {
+              "term": "no",
+              "weight": 3.5055155072757374
+            },
+            {
+              "term": "money",
+              "weight": 3.2800856915205228
+            }
+          ]
+        }
+      },
+      "delta_f1_percentage_points": 0.10093664115694567
+    },
+    "Linear SVM": {
+      "key": "svm",
+      "C": 1,
+      "unigram": {
+        "validation_f1": 0.975531914893617,
+        "feature_count": 57303,
+        "top_terms": {
+          "safe": [
+            {
+              "term": "enron",
+              "weight": -3.416352856514313
+            },
+            {
+              "term": "the",
+              "weight": -2.465921792780858
+            },
+            {
+              "term": "wrote",
+              "weight": -2.287790409400009
+            },
+            {
+              "term": "url",
+              "weight": -2.2153115584043017
+            },
+            {
+              "term": "thanks",
+              "weight": -2.1902858879332245
+            },
+            {
+              "term": "vince",
+              "weight": -2.1793623638582287
+            },
+            {
+              "term": "2002",
+              "weight": -1.944595666040664
+            },
+            {
+              "term": "louise",
+              "weight": -1.8295487297101
+            },
+            {
+              "term": "edu",
+              "weight": -1.5820825535180552
+            },
+            {
+              "term": "attached",
+              "weight": -1.5391867531313799
+            }
+          ],
+          "phishing": [
+            {
+              "term": "your",
+              "weight": 2.5351057466534748
+            },
+            {
+              "term": "2005",
+              "weight": 2.225167509584556
+            },
+            {
+              "term": "sightings",
+              "weight": 2.0610937411637393
+            },
+            {
+              "term": "you",
+              "weight": 1.993269441121609
+            },
+            {
+              "term": "remove",
+              "weight": 1.918486783788974
+            },
+            {
+              "term": "here",
+              "weight": 1.883472149367256
+            },
+            {
+              "term": "site",
+              "weight": 1.5062821316748374
+            },
+            {
+              "term": "our",
+              "weight": 1.4518224454426158
+            },
+            {
+              "term": "free",
+              "weight": 1.4115446489257413
+            },
+            {
+              "term": "2004",
+              "weight": 1.4022883428214308
+            }
+          ]
+        }
+      },
+      "unigram_bigram": {
+        "validation_f1": 0.9792,
+        "feature_count": 80000,
+        "top_terms": {
+          "safe": [
+            {
+              "term": "enron",
+              "weight": -3.2219436233801417
+            },
+            {
+              "term": "the",
+              "weight": -2.230726356538978
+            },
+            {
+              "term": "thanks",
+              "weight": -2.0927789979396465
+            },
+            {
+              "term": "vince",
+              "weight": -2.035772585451613
+            },
+            {
+              "term": "wrote",
+              "weight": -1.9585951846389753
+            },
+            {
+              "term": "2002",
+              "weight": -1.854545273954526
+            },
+            {
+              "term": "louise",
+              "weight": -1.6760820955238973
+            },
+            {
+              "term": "attached",
+              "weight": -1.5483030191963265
+            },
+            {
+              "term": "edu",
+              "weight": -1.4905724156367535
+            },
+            {
+              "term": "language",
+              "weight": -1.3721972810166347
+            }
+          ],
+          "phishing": [
+            {
+              "term": "your",
+              "weight": 2.481998876782815
+            },
+            {
+              "term": "2005",
+              "weight": 1.8683702608206083
+            },
+            {
+              "term": "you",
+              "weight": 1.7840326045059391
+            },
+            {
+              "term": "here",
+              "weight": 1.669383838193806
+            },
+            {
+              "term": "remove",
+              "weight": 1.5634203850436033
+            },
+            {
+              "term": "free",
+              "weight": 1.4924789966702998
+            },
+            {
+              "term": "click here",
+              "weight": 1.4696890253454309
+            },
+            {
+              "term": "2004",
+              "weight": 1.3925315739001487
+            },
+            {
+              "term": "our",
+              "weight": 1.3816726403992075
+            },
+            {
+              "term": "mobile",
+              "weight": 1.380194220551075
+            }
+          ]
+        }
+      },
+      "delta_f1_percentage_points": 0.36680851063829456
+    }
+  }
+}

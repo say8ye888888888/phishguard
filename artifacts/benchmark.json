@@ -1,0 +1,63 @@
+{
+  "measured_at": "2026-11-28T16:27:53+08:00",
+  "device": "CPU",
+  "hardware": "macOS-26.7.2-arm64-arm-64bit",
+  "processor": "arm",
+  "batch_size": 32,
+  "repeats": 3,
+  "threads": 4,
+  "warmup_batches": 1,
+  "sample_count": 2466,
+  "split_sha256": "90b3d418ba242a3a8f22738031f2955ce2e679abeaaedfb8e51d3322ab0e23d0",
+  "model_files": {
+    "lr": {
+      "size": 22060017,
+      "sha256": "091874784c69549284ac02e7daac6df83c660c7fb22f2025c088f087b49243c1"
+    },
+    "svm": {
+      "size": 22059933,
+      "sha256": "840d903c1a96293cfb2283a5740955614e2b8db57a63975f067a5728b74a1cb3"
+    },
+    "distilbert": {
+      "size": 267832560,
+      "sha256": "cf14a5dcd5b04eea673f815b96fe533f06af3fe8de86903aff1ecda60c893449"
+    }
+  },
+  "transformer_max_length": 128,
+  "timing": "Raw email text to class prediction; includes TF-IDF or tokenization, excludes model loading and CSV I/O",
+  "versions": {
+    "python": "3.11.9",
+    "scikit-learn": "1.4.2",
+    "torch": "2.6.0",
+    "transformers": "4.46.3"
+  },
+  "models": {
+    "Logistic Regression": {
+      "load_ms": 902.5418339297175,
+      "runs_ms_per_email": [
+        0.16021928225023807,
+        0.17919893877313375,
+        0.1362664906409269
+      ],
+      "median_ms_per_email": 0.16021928225023807
+    },
+    "Linear SVM": {
+      "load_ms": 829.4747499749064,
+      "runs_ms_per_email": [
+        0.14319860092035683,
+        0.14844716465008495,
+        0.15279511348567207
+      ],
+      "median_ms_per_email": 0.14844716465008495
+    },
+    "DistilBERT": {
+      "load_ms": 239.48537511751056,
+      "runs_ms_per_email": [
+        13.784977392537485,
+        15.177995116723322,
+        15.192796955442558
+      ],
+      "median_ms_per_email": 15.177995116723322
+    }
+  }
+}

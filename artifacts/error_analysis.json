@@ -1,0 +1,1273 @@
+{
+  "generated_at": "2026-11-28T16:37:38+08:00",
+  "sources": {
+    "predictions_sha256": "d4767d21a23958aefd073a97155f4b544aaea3317cf8b6f05a4ca969591f3c41",
+    "split_sha256": "90b3d418ba242a3a8f22738031f2955ce2e679abeaaedfb8e51d3322ab0e23d0",
+    "config_sha256": "567752dfd0b73bc5986ac4b52acb306a16573329dff9e0ffaabdb334391fc692",
+    "tokenizer_sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+  },
+  "sample_count": 2466,
+  "any_model_errors": 80,
+  "all_models_correct": 2386,
+  "max_length": 128,
+  "models": {
+    "lr": "Logistic Regression",
+    "svm": "Linear SVM",
+    "distilbert": "DistilBERT"
+  },
+  "model_errors": {
+    "lr": {
+      "误报": 21,
+      "漏报": 19
+    },
+    "svm": {
+      "误报": 21,
+      "漏报": 14
+    },
+    "distilbert": {
+      "误报": 34,
+      "漏报": 19
+    }
+  },
+  "patterns": [
+    {
+      "pattern": "lr",
+      "wrong_models": 1,
+      "display": "仅 LR 错",
+      "count": 7
+    },
+    {
+      "pattern": "svm",
+      "wrong_models": 1,
+      "display": "仅 SVM 错",
+      "count": 4
+    },
+    {
+      "pattern": "distilbert",
+      "wrong_models": 1,
+      "display": "仅 DistilBERT 错",
+      "count": 35
+    },
+    {
+      "pattern": "lr + svm",
+      "wrong_models": 2,
+      "display": "仅 LR + SVM 错",
+      "count": 16
+    },
+    {
+      "pattern": "lr + distilbert",
+      "wrong_models": 2,
+      "display": "仅 LR + DistilBERT 错",
+      "count": 3
+    },
+    {
+      "pattern": "svm + distilbert",
+      "wrong_models": 2,
+      "display": "仅 SVM + DistilBERT 错",
+      "count": 1
+    },
+    {
+      "pattern": "lr + svm + distilbert",
+      "wrong_models": 3,
+      "display": "三模型均错",
+      "count": 14
+    }
+  ],
+  "feature_rules": {
+    "短邮件": "空白字符分词后少于 30 词",
+    "含链接": "包含 http(s):// 或 www.",
+    "紧急措辞": "包含预设英文紧急措辞",
+    "账户/凭据词": "包含预设英文账户或凭据词",
+    "引用/转发格式": "行首出现引用、From、Sent 或转发标记",
+    "超出 DistilBERT 输入上限": "含特殊符号的 token 数超过已训练模型的 max_length",
+    "未命中预设特征": "以上规则均未命中"
+  },
+  "feature_summary": [
+    {
+      "feature": "短邮件",
+      "test_samples": 151,
+      "any_model_errors": 11,
+      "errors_by_model": {
+        "lr": 9,
+        "svm": 9,
+        "distilbert": 8
+      }
+    },
+    {
+      "feature": "含链接",
+      "test_samples": 575,
+      "any_model_errors": 13,
+      "errors_by_model": {
+        "lr": 5,
+        "svm": 5,
+        "distilbert": 10
+      }
+    },
+    {
+      "feature": "紧急措辞",
+      "test_samples": 172,
+      "any_model_errors": 4,
+      "errors_by_model": {
+        "lr": 2,
+        "svm": 2,
+        "distilbert": 2
+      }
+    },
+    {
+      "feature": "账户/凭据词",
+      "test_samples": 217,
+      "any_model_errors": 8,
+      "errors_by_model": {
+        "lr": 3,
+        "svm": 2,
+        "distilbert": 5
+      }
+    },
+    {
+      "feature": "引用/转发格式",
+      "test_samples": 280,
+      "any_model_errors": 1,
+      "errors_by_model": {
+        "lr": 0,
+        "svm": 0,
+        "distilbert": 1
+      }
+    },
+    {
+      "feature": "超出 DistilBERT 输入上限",
+      "test_samples": 1777,
+      "any_model_errors": 57,
+      "errors_by_model": {
+        "lr": 24,
+        "svm": 18,
+        "distilbert": 38
+      }
+    },
+    {
+      "feature": "未命中预设特征",
+      "test_samples": 464,
+      "any_model_errors": 12,
+      "errors_by_model": {
+        "lr": 7,
+        "svm": 8,
+        "distilbert": 7
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "036cebdc683a4370",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "短邮件"
+      ],
+      "token_count": 18
+    },
+    {
+      "id": "b296f1091847455d",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "含链接",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 184
+    },
+    {
+      "id": "9869ae7e3b996f13",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "含链接",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 4878
+    },
+    {
+      "id": "c3122b49c790e95d",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "账户/凭据词",
+        "引用/转发格式",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 1210
+    },
+    {
+      "id": "f74625f7abadac90",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 608
+    },
+    {
+      "id": "ead7cc08e545f6c4",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 146
+    },
+    {
+      "id": "73f69057902edf35",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 139
+    },
+    {
+      "id": "f18f8581d15f4ff3",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "distilbert"
+      ],
+      "pattern": "lr + distilbert",
+      "features": [
+        "未命中预设特征"
+      ],
+      "token_count": 128
+    },
+    {
+      "id": "2029d14df8c84751",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 372
+    },
+    {
+      "id": "3d3b2cbb0f2cdde2",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "账户/凭据词",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 380
+    },
+    {
+      "id": "ec387b807be1da2f",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 1306
+    },
+    {
+      "id": "e87272a2af6b4f80",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 395
+    },
+    {
+      "id": "7b509098d3d2f524",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 257
+    },
+    {
+      "id": "1f9fdf870fe09920",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "含链接",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 698
+    },
+    {
+      "id": "d2a9dac4c54d9ad0",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "短邮件"
+      ],
+      "token_count": 10
+    },
+    {
+      "id": "12703b6d9c111808",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "distilbert"
+      ],
+      "pattern": "lr + distilbert",
+      "features": [
+        "短邮件"
+      ],
+      "token_count": 16
+    },
+    {
+      "id": "0b434e636a88a68e",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "未命中预设特征"
+      ],
+      "token_count": 57
+    },
+    {
+      "id": "62caa484baa0e885",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 1650
+    },
+    {
+      "id": "3a6a7b86f88e0efe",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 231
+    },
+    {
+      "id": "5f013e30b07329d1",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "短邮件",
+        "含链接",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 2292
+    },
+    {
+      "id": "410664cfbd1b5ebc",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "紧急措辞",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 180
+    },
+    {
+      "id": "2716d78cb5a6a3b5",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "短邮件"
+      ],
+      "token_count": 12
+    },
+    {
+      "id": "6bcce0b909c76a6a",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "未命中预设特征"
+      ],
+      "token_count": 79
+    },
+    {
+      "id": "b591a178de042c94",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr"
+      ],
+      "pattern": "lr",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 364
+    },
+    {
+      "id": "919b9d53b33f9472",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "未命中预设特征"
+      ],
+      "token_count": 39
+    },
+    {
+      "id": "a6335909f6b48c91",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 386
+    },
+    {
+      "id": "28f73670a98685ad",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "svm"
+      ],
+      "pattern": "svm",
+      "features": [
+        "未命中预设特征"
+      ],
+      "token_count": 65
+    },
+    {
+      "id": "deb382f804e051d2",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "账户/凭据词"
+      ],
+      "token_count": 110
+    },
+    {
+      "id": "5fe2cb41a9f464fd",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 943
+    },
+    {
+      "id": "7d7e9fcbcf0a1bac",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "含链接",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 348
+    },
+    {
+      "id": "c898c88c6851a870",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "含链接",
+        "账户/凭据词",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 603
+    },
+    {
+      "id": "da1a2058f9f98641",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "短邮件"
+      ],
+      "token_count": 29
+    },
+    {
+      "id": "a8ce1a0220bbb5dd",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "未命中预设特征"
+      ],
+      "token_count": 40
+    },
+    {
+      "id": "4e50cbbd9bed793d",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "含链接",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 302
+    },
+    {
+      "id": "c96366aafa0f5422",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "紧急措辞",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 300
+    },
+    {
+      "id": "80bdd6eac2f86767",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 618
+    },
+    {
+      "id": "b5319e585e9ae245",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 5280
+    },
+    {
+      "id": "1ab08a138f576d1e",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "短邮件"
+      ],
+      "token_count": 30
+    },
+    {
+      "id": "40dfbc0ee1ef22a2",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 135
+    },
+    {
+      "id": "1e21c9efae2c9651",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "未命中预设特征"
+      ],
+      "token_count": 60
+    },
+    {
+      "id": "f4cdfd2406b33b55",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "含链接",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 555
+    },
+    {
+      "id": "68a12bf77693f260",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "未命中预设特征"
+      ],
+      "token_count": 70
+    },
+    {
+      "id": "33e20cb0f8a35db1",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 1150
+    },
+    {
+      "id": "3c7d73638a17387b",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 277
+    },
+    {
+      "id": "786cc769be91e558",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "svm"
+      ],
+      "pattern": "svm",
+      "features": [
+        "含链接",
+        "账户/凭据词",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 1178
+    },
+    {
+      "id": "6a23069ac5649fc1",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 1044
+    },
+    {
+      "id": "d02a3544f2d4b88b",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "svm"
+      ],
+      "pattern": "svm",
+      "features": [
+        "未命中预设特征"
+      ],
+      "token_count": 98
+    },
+    {
+      "id": "62a2810b6260835b",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 259
+    },
+    {
+      "id": "96a9da0fed8e8ab4",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr"
+      ],
+      "pattern": "lr",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 130
+    },
+    {
+      "id": "ff84c498a875520a",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr"
+      ],
+      "pattern": "lr",
+      "features": [
+        "未命中预设特征"
+      ],
+      "token_count": 81
+    },
+    {
+      "id": "39c2458894ede1b9",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr"
+      ],
+      "pattern": "lr",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 239
+    },
+    {
+      "id": "b28c616f7ef00118",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 188
+    },
+    {
+      "id": "0dc25f7f4db3e70c",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 662
+    },
+    {
+      "id": "dd6b26b910bb4ff7",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "含链接",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 2202
+    },
+    {
+      "id": "ed84ac55c5e54b46",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "含链接",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 1164
+    },
+    {
+      "id": "e23ba5b629dd803e",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 501
+    },
+    {
+      "id": "f6357f1f7d805141",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 359
+    },
+    {
+      "id": "3210ed1154a69aa2",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "紧急措辞",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 376
+    },
+    {
+      "id": "77188aa5441de7a6",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr"
+      ],
+      "pattern": "lr",
+      "features": [
+        "含链接",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 234
+    },
+    {
+      "id": "326ef24b12c258cb",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "svm + distilbert",
+      "features": [
+        "未命中预设特征"
+      ],
+      "token_count": 51
+    },
+    {
+      "id": "5961f7d2f00f4b81",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 787
+    },
+    {
+      "id": "bb109a5ad8ed8e5d",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "短邮件"
+      ],
+      "token_count": 20
+    },
+    {
+      "id": "7c93627df52ee5d7",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "含链接",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 3571
+    },
+    {
+      "id": "e2bb79e37e084d35",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "短邮件"
+      ],
+      "token_count": 22
+    },
+    {
+      "id": "bb7c231dfa20b499",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 1383
+    },
+    {
+      "id": "a37811694d2e2fc9",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "紧急措辞",
+        "账户/凭据词",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 3755
+    },
+    {
+      "id": "9fcfce450c974cab",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "svm"
+      ],
+      "pattern": "svm",
+      "features": [
+        "短邮件"
+      ],
+      "token_count": 19
+    },
+    {
+      "id": "322ed5585e67e31b",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr"
+      ],
+      "pattern": "lr",
+      "features": [
+        "账户/凭据词",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 403
+    },
+    {
+      "id": "7eeba72b2634fe98",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 394
+    },
+    {
+      "id": "120f821840f49093",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "未命中预设特征"
+      ],
+      "token_count": 54
+    },
+    {
+      "id": "8cd2e7f63e102b65",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm",
+        "distilbert"
+      ],
+      "pattern": "lr + svm + distilbert",
+      "features": [
+        "短邮件"
+      ],
+      "token_count": 13
+    },
+    {
+      "id": "de96808f9baed652",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 169
+    },
+    {
+      "id": "07a6f0e30273cebe",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr"
+      ],
+      "pattern": "lr",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 225
+    },
+    {
+      "id": "0708df33376c4117",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 999
+    },
+    {
+      "id": "1e159c4c0fe5a885",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 752
+    },
+    {
+      "id": "782506d0105f5dc5",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "lr",
+        "distilbert"
+      ],
+      "pattern": "lr + distilbert",
+      "features": [
+        "账户/凭据词",
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 475
+    },
+    {
+      "id": "dcd36b451bf49458",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 234
+    },
+    {
+      "id": "5003dabd5615e3d0",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "lr",
+        "svm"
+      ],
+      "pattern": "lr + svm",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 414
+    },
+    {
+      "id": "3dca57454a23ddc6",
+      "label": 1,
+      "type": "漏报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 697
+    },
+    {
+      "id": "a91f2ae9679c76df",
+      "label": 0,
+      "type": "误报",
+      "wrong_models": [
+        "distilbert"
+      ],
+      "pattern": "distilbert",
+      "features": [
+        "超出 DistilBERT 输入上限"
+      ],
+      "token_count": 615
+    }
+  ]
+}
