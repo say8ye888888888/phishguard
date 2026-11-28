@@ -122,7 +122,18 @@ HF_HOME="$PWD/.cache/huggingface" .venv/bin/python -I -m streamlit run app.py \
 
 GitHub Actions 的 `.github/workflows/tests.yml` 在每次 push 与 PR 时运行同一组单元测试；`verify.py` 仍是覆盖三个页面交互的端到端检查，需要完整模型产物。
 
-## 11. 演示前验收清单
+## 11. 校准与工作点
+
+SVM 与 LR 的 `decision_function` 是间隔值，不是概率。`calibration.py` 在验证集上做 Platt 校准，并按目标误报率（默认 0.5% / 1% / 2%）在验证集上选阈值，然后只在测试集上报告：
+
+```bash
+.venv/bin/python calibration.py            # 默认目标 FPR 0.5% 1% 2%
+.venv/bin/python calibration.py --targets 0.002 0.005 0.01
+```
+
+结果写入 `artifacts/calibration.json`（Brier、ECE、校准曲线、每个工作点的阈值/召回/精确率/实际 FPR），由“实验看板”的“校准与工作点”区域读取。阈值与校参数都不使用测试集。
+
+## 12. 演示前验收清单
 
 自动化部分：`pytest tests -q`（9 个用例）与 `python verify.py`（三个页面 + 三模型推理）。下列手工项建议在演示前过一遍，全部在浏览器里完成：
 

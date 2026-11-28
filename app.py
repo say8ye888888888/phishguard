@@ -222,6 +222,38 @@ elif page=='实验看板':
             st.download_button('下载不确定性结果 JSON',json.dumps({'intervals':intervals},ensure_ascii=False,indent=2),
                                file_name='uncertainty.json',mime='application/json',key='uncertainty_download')
 
+        st.subheader('校准与工作点')
+        calibration=read_json('calibration.json')
+        if not calibration or calibration.get('split_sha256')!=sha256_of(ART/'split.csv'):
+            st.info('校准结果尚未生成或已过期。运行 python calibration.py 后显示。')
+        else:
+            st.dataframe(pd.DataFrame([{
+                '模型':name,
+                'Brier（校准后）':f"{entry['calibrated_test']['brier']:.4f}",
+                'ECE（校准后）':f"{entry['calibrated_test']['ece']:.2%}",
+                'Brier（原始）':f"{entry['raw_test']['brier']:.4f}" if entry['raw_test'].get('brier') is not None else '—（间隔值）',
+            } for name,entry in calibration['models'].items()]),hide_index=True,width='stretch')
+            points=[{
+                '模型':name,
+                '目标 FPR':f"{point['target_fpr']:.1%}",
+                '阈值（验证集选）':f"{point['threshold']:.3f}",
+                '测试集召回':f"{point['recall']:.2%}",
+                '精确率':f"{point['precision']:.2%}",
+                '实际 FPR':f"{point['fpr']:.2%}",
+            } for name,entry in calibration['models'].items() for point in entry['operating_points']]
+            st.dataframe(pd.DataFrame(points),hide_index=True,width='stretch')
+            fig=go.Figure()
+            for name,entry in calibration['models'].items():
+                curve=entry['calibrated_test']['reliability']
+                fig.add_trace(go.Scatter(x=[item['predicted'] for item in curve],y=[item['observed'] for item in curve],
+                                         mode='lines+markers',name=name))
+            fig.add_trace(go.Scatter(x=[0,1],y=[0,1],mode='lines',name='完全校准',line={'dash':'dash','color':'#94a3b8'}))
+            fig.update_layout(title='校准曲线（测试集）',height=360,xaxis_title='预测概率',yaxis_title='实际正例比例')
+            st.plotly_chart(fig,width='stretch')
+            st.caption('Platt 校准与工作点阈值只在验证集上拟合和选择，测试集仅用于报告；目标 FPR 与实际 FPR 的差异来自两个子集的抽样波动。SVM 与 LR 的 decision_function 是间隔值而非概率，原始分数不可当作后验概率。')
+            st.download_button('下载校准结果 JSON',json.dumps(calibration,ensure_ascii=False,indent=2),
+                               file_name='calibration.json',mime='application/json',key='calibration_download')
+
         st.subheader('TF-IDF 特征对照')
         feature_analysis=read_json('feature_analysis.json')
         feature_model_files={'lr':ART/'lr.joblib','svm':ART/'svm.joblib'}

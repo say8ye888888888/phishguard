@@ -82,6 +82,8 @@ def main():
         if page=='实验看板':
             assert any(heading.value=='统计不确定性' for heading in app.subheader),'Uncertainty section missing'
             assert not any('尚无预测文件' in item.value for item in app.info)
+            assert any(heading.value=='校准与工作点' for heading in app.subheader),'Calibration section missing'
+            assert not any('校准结果尚未生成或已过期' in item.value for item in app.info)
         if page=='错误案例' and analysis_path.exists():
             assert not any('错误分析尚未生成或已过期' in item.value for item in app.info)
         if 'DistilBERT' in results:
