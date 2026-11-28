@@ -309,9 +309,40 @@ elif page=='实验看板':
         info=read_json('data_info.json')
         with st.expander('数据划分与复现信息'): st.json(info)
         ablation=read_json('length_ablation.json') or read_json('ablation.json')
+        run_info=read_json('length_ablation_run.json')
         if ablation:
             st.subheader('输入长度消融（验证集）' if len(ablation)>1 else 'DistilBERT 训练配置与验证结果')
-            st.dataframe(pd.DataFrame(ablation),width='stretch')
+            table=pd.DataFrame(ablation)
+            if 'validation_f1' in table: table['validation_f1']=table.validation_f1.map(lambda value:f'{value:.2%}')
+            if 'validation_truncated_fraction' in table: table['validation_truncated_fraction']=table.validation_truncated_fraction.map(lambda value:f'{value:.1%}')
+            if 'training_seconds' in table: table['training_seconds']=table.training_seconds.map(lambda value:f'{value/60:.1f} 分钟')
+            st.dataframe(table,hide_index=True,width='stretch')
+            st.caption('除最大输入长度外，数据划分、种子、学习率、批大小与训练轮数均保持不变；训练耗时为同一台机器上的结果。部署模型 artifacts/distilbert 不会被消融实验覆盖。')
+            selected_metrics=(run_info or {}).get('test_metrics_selected') or {}
+            if selected_metrics.get('max_length'):
+                st.caption(f"选中配置（{selected_metrics['max_length']} token）在固定测试集上 Phishing F1 为 {selected_metrics['f1']:.2%}，Accuracy 为 {selected_metrics['accuracy']:.2%}，FPR 为 {selected_metrics['fpr']:.2%}；部署模型未更换。")
+            seeds=read_json('length_ablation_seeds.json')
+            if seeds:
+                st.markdown('**多种子重复**')
+                st.dataframe(pd.DataFrame([{
+                    '最大输入长度':row['max_length'],
+                    '种子数':len(row['seeds']),
+                    '验证集 F1 均值':f"{row['f1_mean']:.2%}",
+                    '标准差':f"{row['f1_sd']:.2%}" if row.get('f1_sd') else '—',
+                    '取值范围':f"{row['f1_min']:.2%} – {row['f1_max']:.2%}",
+                } for row in seeds]),hide_index=True,width='stretch')
+                st.caption('相同数据划分与超参数下改变随机种子；标准差反映训练与初始化的波动，可用来判断两种输入长度之间的差异是否大于随机波动。')
+            test_seeds=read_json('length_ablation_test.json')
+            if test_seeds:
+                st.markdown('**测试集 F1（每个配置都评估）**')
+                st.dataframe(pd.DataFrame([{
+                    '最大输入长度':row['max_length'],
+                    '种子数':len(row['seeds']),
+                    '测试集 F1 均值':f"{row['f1_mean']:.2%}",
+                    '标准差':f"{row['f1_sd']:.2%}" if row.get('f1_sd') else '—',
+                    '取值范围':f"{row['f1_min']:.2%} – {row['f1_max']:.2%}",
+                } for row in test_seeds]),hide_index=True,width='stretch')
+                st.caption('每个种子的两种输入长度都在固定测试集上评估，避免只评估验证集最优配置带来的选择偏差。')
             histories=[]
             for row in ablation:
                 history=read_json(f'transformer-run/history-{row["max_length"]}.json')
@@ -325,6 +356,8 @@ elif page=='实验看板':
                 if 'eval_f1' in history:
                     with b: st.plotly_chart(px.line(history.dropna(subset=['eval_f1']),x='epoch',y='eval_f1',color='max_length',markers=True,title='验证集 Phishing F1'),width='stretch')
             with st.expander('DistilBERT 复现信息'): st.json(read_json('transformer_config.json'))
+            if run_info:
+                with st.expander('消融运行信息'): st.json(run_info)
         st.download_button('下载指标 JSON',json.dumps(results,ensure_ascii=False,indent=2),file_name='metrics.json',mime='application/json')
 else:
     st.subheader('从错误中理解模型')

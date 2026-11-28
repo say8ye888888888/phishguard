@@ -100,9 +100,24 @@ HF_HOME="$PWD/.cache/huggingface" .venv/bin/python -I -m streamlit run app.py \
 ```
 
 - `--out` 指定输出目录；`--no-deploy` 只在该目录写模型、`ablation.json` 与测试集预测，不替换 `artifacts/distilbert`、`results.json` 或 `predictions.csv`。
-- 除 `max_length` 外，数据划分、随机种子、学习率、批大小与训练轮数保持不变；两行结果在同一台机器上产生，训练耗时可直接比较。
-- 结果整理进 `artifacts/length_ablation.json` 后，“实验看板”的输入长度消融区域会同时显示 128 与 256 两行。
+- 除 `max_length` 外，数据划分、随机种子、学习率、批大小与训练轮数保持不变；两行结果在同一台机器上产生，训练耗时可直接比较。`--seed` 可改变随机种子做重复实验。
+- 跑完后用下面的命令整理产物（可带多个 `--extra-run` 汇总不同种子）：
+
+```bash
+.venv/bin/python collect_ablation.py --run .cache/exp/length-ablation \
+  --extra-run .cache/exp/seed-43 .cache/exp/seed-44
+```
+
+  完整的实验记录、每个种子的结果与讨论见 [`LENGTH_ABLATION.md`](LENGTH_ABLATION.md)。脚本写入 `artifacts/length_ablation.json`、`artifacts/length_ablation_run.json`、`artifacts/transformer-run/history-*.json` 与 `artifacts/length_<长度>_test_predictions.csv`；“实验看板”的输入长度消融区域会显示 128 与 256 两行，有多个种子时再显示均值与标准差。
 
 ## 9. 实验看板的统计不确定性
 
 “实验看板”新增“统计不确定性”区域：固定测试集上的百分位 bootstrap（2,000 次重采样）给出各模型 Phishing F1 的 95% 置信区间，并对两两模型做精确 McNemar 检验。两者都只读取 `artifacts/predictions.csv`，不重新推理；结论比单一 F1 点估计更可复核。置信区间与检验未做多重比较校正。
+## 10. 单元测试
+
+```bash
+.venv/bin/python -m pip install -r requirements-tests.txt   # 轻量依赖
+.venv/bin/python -m pytest tests -q
+```
+
+GitHub Actions 的 `.github/workflows/tests.yml` 在每次 push 与 PR 时运行同一组单元测试；`verify.py` 仍是覆盖三个页面交互的端到端检查，需要完整模型产物。

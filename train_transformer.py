@@ -32,6 +32,7 @@ def main():
     p=argparse.ArgumentParser(); p.add_argument('--lengths',nargs='+',type=int,default=[256]); p.add_argument('--epochs',type=int,default=3)
     p.add_argument('--batch-size',type=int,default=16); p.add_argument('--threads',type=int,default=6)
     p.add_argument('--bf16',action='store_true',help='CPU mixed precision on supported hardware')
+    p.add_argument('--seed',type=int,default=42,help='Random seed for data order, dropout and initialisation')
     p.add_argument('--model',default='distilbert/distilbert-base-uncased')
     p.add_argument('--out',default=str(ART),help='Directory for run outputs. Defaults to artifacts/.')
     p.add_argument('--no-deploy',action='store_true',help='Keep outputs in --out instead of replacing artifacts/distilbert and results.json')
@@ -44,14 +45,14 @@ def main():
     split_hash=hashlib.sha256((ART/'split.csv').read_bytes()).hexdigest()
     df=pd.read_csv(ART/'split.csv'); train=df[df.split=='train']; val=df[df.split=='validation']; test=df[df.split=='test']
     assert df.groupby('group').split.nunique().max()==1 and df.id.is_unique,'Invalid data split'
-    run_config=dict(**vars(args),seed=42,split_sha256=split_hash,torch=torch.__version__,hardware=platform.processor(),train_samples=len(train),validation_samples=len(val),test_samples=len(test))
+    run_config=dict(**vars(args),split_sha256=split_hash,torch=torch.__version__,hardware=platform.processor(),train_samples=len(train),validation_samples=len(val),test_samples=len(test))
     write_json(run/'run_config.json',run_config)
     tokenizer=AutoTokenizer.from_pretrained(args.model)
-    summaries=[]; best=-1; selected=None
+    summaries=[]; test_rows=[]; best=-1; selected=None
     for length in args.lengths:
-        set_seed(42)
+        set_seed(args.seed)
         model=AutoModelForSequenceClassification.from_pretrained(args.model,num_labels=2,id2label={0:'Legitimate',1:'Phishing'},label2id={'Legitimate':0,'Phishing':1},attn_implementation='sdpa')
-        cfg=TrainingArguments(output_dir=str(run/f'checkpoints-{length}'),learning_rate=2e-5,per_device_train_batch_size=args.batch_size,per_device_eval_batch_size=32,num_train_epochs=args.epochs,eval_strategy='epoch',save_strategy='epoch',load_best_model_at_end=True,metric_for_best_model='f1',save_total_limit=1,save_only_model=True,report_to='none',seed=42,fp16=torch.cuda.is_available() and not args.bf16,bf16=args.bf16,logging_steps=25,disable_tqdm=True,dataloader_num_workers=0,dataloader_pin_memory=torch.cuda.is_available(),optim='adamw_torch',weight_decay=0.01)
+        cfg=TrainingArguments(output_dir=str(run/f'checkpoints-{length}'),learning_rate=2e-5,per_device_train_batch_size=args.batch_size,per_device_eval_batch_size=32,num_train_epochs=args.epochs,eval_strategy='epoch',save_strategy='epoch',load_best_model_at_end=True,metric_for_best_model='f1',save_total_limit=1,save_only_model=True,report_to='none',seed=args.seed,fp16=torch.cuda.is_available() and not args.bf16,bf16=args.bf16,logging_steps=25,disable_tqdm=True,dataloader_num_workers=0,dataloader_pin_memory=torch.cuda.is_available(),optim='adamw_torch',weight_decay=0.01)
         def compute(out):
             logits,y=out; scores=torch.softmax(torch.tensor(logits),dim=-1).numpy()[:,1]
             return {'f1':metrics(y,logits.argmax(-1),scores)['f1']}
@@ -62,6 +63,14 @@ def main():
         summaries.append(dict(max_length=length,validation_f1=score,training_seconds=elapsed,validation_truncated_fraction=float(np.mean(np.array(lengths)>length))))
         write_json(run/'validation_results.json',summaries)
         write_json(run/f'history-{length}.json',trainer.state.log_history)
+        if args.no_deploy:
+            # Evaluate every length on the test split so the comparison is not
+            # restricted to the configuration that won on validation.
+            held_out=trainer.predict(Emails(test,tokenizer,length))
+            held_pred=held_out.predictions.argmax(-1)
+            held_scores=torch.softmax(torch.tensor(held_out.predictions),dim=-1).numpy()[:,1]
+            test_rows.append(dict(max_length=length,**{key:value for key,value in metrics(test.label,held_pred,held_scores).items() if key not in ('pr_precision','pr_recall')}))
+            write_json(OUT/'length_test_metrics.json',test_rows)
         if score>best:
             best=score; selected=length
             trainer.save_model(str(run/'best-model')); tokenizer.save_pretrained(run/'best-model')
