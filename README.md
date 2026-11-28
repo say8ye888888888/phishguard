@@ -71,3 +71,38 @@ python -m venv .venv
 ```
 
 脚本使用原先选出的 `C`，只将 TF-IDF 从 unigram+bigram 改为 unigram-only，比较两种设置在同一验证集上的钓鱼类 F1。已保存的主模型会重新计算验证集 F1 以核对结果；不会覆盖模型或使用测试集调参。结果与两种表示的最高权重词项保存在 `artifacts/feature_analysis.json`，由“实验看板”读取。权重不是概率或因果解释。
+
+## 7. macOS / Linux 运行
+
+首次运行先建环境（已提交的 `artifacts/distilbert` 是训练好的权重，可直接加载，无需重新训练）：
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-transformer.txt
+```
+
+启动（也可以直接双击 `启动界面.command`）：
+
+```bash
+HF_HOME="$PWD/.cache/huggingface" .venv/bin/python -I -m streamlit run app.py \
+  --server.address 127.0.0.1 --server.port 8501
+```
+
+## 8. 输入长度消融（验证集）
+
+`train_transformer.py` 支持把实验输出写到独立目录，不覆盖已部署模型与已保存的测试结果：
+
+```bash
+.venv/bin/python download_pretrained.py
+.venv/bin/python train_transformer.py --model .cache/distilbert-base-uncased \
+  --lengths 128 256 --epochs 2 --batch-size 32 --threads 6 --bf16 \
+  --out .cache/exp/length-ablation --no-deploy
+```
+
+- `--out` 指定输出目录；`--no-deploy` 只在该目录写模型、`ablation.json` 与测试集预测，不替换 `artifacts/distilbert`、`results.json` 或 `predictions.csv`。
+- 除 `max_length` 外，数据划分、随机种子、学习率、批大小与训练轮数保持不变；两行结果在同一台机器上产生，训练耗时可直接比较。
+- 结果整理进 `artifacts/length_ablation.json` 后，“实验看板”的输入长度消融区域会同时显示 128 与 256 两行。
+
+## 9. 实验看板的统计不确定性
+
+“实验看板”新增“统计不确定性”区域：固定测试集上的百分位 bootstrap（2,000 次重采样）给出各模型 Phishing F1 的 95% 置信区间，并对两两模型做精确 McNemar 检验。两者都只读取 `artifacts/predictions.csv`，不重新推理；结论比单一 F1 点估计更可复核。置信区间与检验未做多重比较校正。

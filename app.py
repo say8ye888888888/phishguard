@@ -7,6 +7,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from core import ART
+from stats import bootstrap_f1, mcnemar
 
 st.set_page_config(page_title='PhishGuard | Email Intelligence',page_icon='🛡️',layout='wide')
 st.markdown('''<style>
@@ -31,6 +32,32 @@ def model_fingerprint(path,size,mtime_ns):
     with path.open('rb') as model_file:
         return {'size':size,'sha256':hashlib.file_digest(model_file,'sha256').hexdigest()}
 
+@st.cache_data(show_spinner=False)
+def file_sha256(path,size,mtime_ns):
+    with open(path,'rb') as stream:
+        return hashlib.file_digest(stream,'sha256').hexdigest()
+
+def sha256_of(path):
+    stat=Path(path).stat()
+    return file_sha256(str(path),stat.st_size,stat.st_mtime_ns)
+
+@st.cache_data(show_spinner=False)
+def load_predictions(path,size,mtime_ns):
+    return pd.read_csv(path)
+
+def batch_predict(key,texts):
+    if key!='distilbert':
+        return [int(value) for value in load_model(key).predict(texts)]
+    import torch
+    tokenizer,model=load_transformer((ART/'distilbert/model.safetensors').stat().st_mtime_ns)
+    max_length=read_json('transformer_config.json').get('max_length',256)
+    predictions=[]
+    with torch.inference_mode():
+        for start in range(0,len(texts),32):
+            inputs=tokenizer(texts[start:start+32],return_tensors='pt',truncation=True,max_length=max_length,padding=True)
+            predictions.extend(int(value) for value in model(**inputs).logits.argmax(-1).tolist())
+    return predictions
+
 @st.cache_resource
 def load_transformer(model_version):
     import torch
@@ -52,7 +79,7 @@ def predict_one(key,text):
 with st.sidebar:
     st.markdown('## 🛡️ PhishGuard')
     st.caption('NLP · EMAIL INTELLIGENCE')
-    page=st.radio('工作空间',['邮件检测','实验看板','错误案例'],label_visibility='collapsed')
+    page=st.radio('工作空间',['邮件检测','实验看板','错误案例'],label_visibility='collapsed',key='page_nav')
     st.divider()
     st.caption('英文邮件 · 二分类\n\n预测基于邮件文本，不能验证发件人身份或链接安全性。')
     progress=read_json('transformer-run/progress.json')
@@ -73,16 +100,38 @@ if page=='邮件检测':
         st.subheader('分析一封邮件')
         st.caption('粘贴英文邮件正文；示例仅供交互演示，不计入测试指标。')
         a,b=st.columns(2)
-        if a.button('填入可疑示例',use_container_width=True):
+        if a.button('填入可疑示例',width='stretch',key='fill_phishing'):
             st.session_state.email='Subject: Urgent account verification\nYour account will be suspended within 24 hours. Verify your password immediately at https://account-check.example/login to avoid losing access.'
-        if b.button('填入正常示例',use_container_width=True):
+        if b.button('填入正常示例',width='stretch',key='fill_safe'):
             st.session_state.email='Subject: Project meeting\nHi team, our project meeting is scheduled for Thursday at 2 PM in room 301. Please bring your notes. Thanks, Alex.'
         text=st.text_area('邮件内容',height=270,key='email',placeholder='Subject: ...\nPaste the email body here...')
         if available:
             selected=read_json('selected.json').get('name')
             names=list(available)
-            model_name=st.selectbox('检测模型',names,index=names.index(selected) if selected in names else 0)
-            run=st.button('开始分析 →',type='primary',use_container_width=True,disabled=not text.strip())
+            model_name=st.selectbox('检测模型',names,index=names.index(selected) if selected in names else 0,key='detect_model')
+            run=st.button('开始分析 →',type='primary',width='stretch',disabled=not text.strip(),key='detect_run')
+            with st.expander('批量检测 CSV'):
+                st.caption('上传至少包含一列邮件正文的 CSV，使用上面选择的模型批量打分；最多处理 2,000 行，结果可下载。文件仅在本次会话的内存中处理。')
+                upload=st.file_uploader('选择 CSV 文件',type=['csv'],key='batch_file')
+                if upload is not None:
+                    try:
+                        batch=pd.read_csv(upload)
+                    except Exception as exc:
+                        st.error(f'无法读取 CSV：{exc}')
+                    else:
+                        if not len(batch):
+                            st.info('CSV 中没有数据行。')
+                        else:
+                            column=st.selectbox('邮件正文列',[str(name) for name in batch.columns],key='batch_column')
+                            if st.button('批量分析',key='batch_run'):
+                                texts=batch[column].astype(str).head(2000).tolist()
+                                with st.spinner('正在批量分析…'):
+                                    predictions=batch_predict(available[model_name],texts)
+                                output=batch.head(len(texts)).reset_index(drop=True)
+                                output['prediction']=['疑似钓鱼邮件' if value else '正常邮件' for value in predictions]
+                                st.dataframe(output.head(50),width='stretch',hide_index=True)
+                                st.caption(f'共 {len(texts)} 行，表内仅展示前 50 行；下载文件包含全部结果。')
+                                st.download_button('下载预测结果 CSV',output.to_csv(index=False),file_name='phishguard_predictions.csv',mime='text/csv',key='batch_download')
         else:
             st.info('模型尚未训练。请先在项目目录运行 python train.py。')
             run=False
@@ -121,25 +170,57 @@ elif page=='实验看板':
         selection=read_json('selected.json').get('name',rows.model.iloc[0])
         st.caption(f'部署模型按验证集 F1 选择：{selection}。以下为固定测试集结果，每个模型使用 {next(iter(results.values()))["test_samples"]:,} 条测试邮件。')
         names=list(results)
-        view_name=st.selectbox('查看模型指标',names,index=names.index(selection) if selection in names else 0)
+        view_name=st.selectbox('查看模型指标',names,index=names.index(selection) if selection in names else 0,key='metric_model')
         chosen=results[view_name]
         metric_items=[('Accuracy','accuracy'),('Phishing F1','f1'),('Precision','precision'),('Recall','recall')]
         for row in (metric_items[:2],metric_items[2:]):
             for col,(title,key) in zip(st.columns(2),row):
                 col.metric(title,f'{chosen[key]:.2%}')
-        st.dataframe(rows.set_index('model').round(4),use_container_width=True)
+        st.dataframe(rows.set_index('model').round(4),width='stretch')
         a,b=st.columns(2)
         with a:
             fig=px.bar(rows.melt(id_vars='model',value_vars=['precision','recall','f1']),x='model',y='value',color='variable',barmode='group',color_discrete_sequence=['#2364dc','#28a88b','#9a78d0'],title='Precision / Recall / F1')
-            fig.update_yaxes(range=[0,1]); st.plotly_chart(fig,use_container_width=True)
+            fig.update_yaxes(range=[0,1]); st.plotly_chart(fig,width='stretch')
         with b:
-            name=st.selectbox('混淆矩阵模型',names,index=names.index(view_name))
+            name=st.selectbox('混淆矩阵模型',names,index=names.index(view_name),key='matrix_model')
             fig=px.imshow(results[name]['matrix'],x=['预测正常','预测钓鱼'],y=['实际正常','实际钓鱼'],text_auto=True,color_continuous_scale='Blues',title='Confusion matrix')
-            st.plotly_chart(fig,use_container_width=True)
+            st.plotly_chart(fig,width='stretch')
         fig=go.Figure()
         for name,r in results.items(): fig.add_trace(go.Scatter(x=r['pr_recall'],y=r['pr_precision'],name=name,mode='lines'))
         fig.update_layout(title='Precision–Recall',xaxis_title='Recall',yaxis_title='Precision',height=350)
-        st.plotly_chart(fig,use_container_width=True)
+        st.plotly_chart(fig,width='stretch')
+
+        st.subheader('统计不确定性')
+        prediction_path=ART/'predictions.csv'
+        if not prediction_path.exists():
+            st.info('尚无预测文件，无法估计置信区间。')
+        else:
+            predictions=load_predictions(str(prediction_path),prediction_path.stat().st_size,prediction_path.stat().st_mtime_ns)
+            model_keys={'Logistic Regression':'lr','Linear SVM':'svm','DistilBERT':'distilbert'}
+            present=[(name,model_keys[name]) for name in results
+                     if model_keys.get(name) and f'{model_keys[name]}_pred' in predictions]
+            intervals={name:bootstrap_f1(predictions.label,predictions[key+'_pred']) for name,key in present}
+            st.dataframe(pd.DataFrame([{
+                '模型':name,
+                'Phishing F1':f"{value['f1']:.2%}",
+                '95% 置信区间':f"[{value['lo']:.2%}, {value['hi']:.2%}]",
+            } for name,value in intervals.items()]),hide_index=True,width='stretch')
+            comparisons=[]
+            for index,(name_a,key_a) in enumerate(present):
+                for name_b,key_b in present[index+1:]:
+                    test=mcnemar(predictions.label,predictions[key_a+'_pred'],predictions[key_b+'_pred'])
+                    comparisons.append({
+                        '对比':f'{name_a} vs {name_b}',
+                        '仅前者正确':test['a_only_correct'],
+                        '仅后者正确':test['b_only_correct'],
+                        'McNemar p':f"{test['p_value']:.3f}",
+                        '差异显著（p<0.05）':'是' if test['p_value']<0.05 else '否',
+                    })
+            if comparisons:
+                st.dataframe(pd.DataFrame(comparisons),hide_index=True,width='stretch')
+            st.caption('固定测试集上的百分位 bootstrap（2,000 次重采样）与精确 McNemar 检验；比较的是已保存的预测，不含阈值调优。未做多重比较校正，置信区间重叠与检验显著可以同时出现。')
+            st.download_button('下载不确定性结果 JSON',json.dumps({'intervals':intervals},ensure_ascii=False,indent=2),
+                               file_name='uncertainty.json',mime='application/json',key='uncertainty_download')
 
         st.subheader('TF-IDF 特征对照')
         feature_analysis=read_json('feature_analysis.json')
@@ -147,8 +228,8 @@ elif page=='实验看板':
         current_feature_models={key:model_fingerprint(path,path.stat().st_size,path.stat().st_mtime_ns)
                                 for key,path in feature_model_files.items() if path.exists()}
         feature_ready=(feature_analysis
-                       and feature_analysis.get('split_sha256')==hashlib.sha256((ART/'split.csv').read_bytes()).hexdigest()
-                       and feature_analysis.get('results_sha256')==hashlib.sha256((ART/'results.json').read_bytes()).hexdigest()
+                       and feature_analysis.get('split_sha256')==sha256_of(ART/'split.csv')
+                       and feature_analysis.get('results_sha256')==sha256_of(ART/'results.json')
                        and feature_analysis.get('model_files')==current_feature_models)
         if feature_ready:
             st.caption(f"相同的 {feature_analysis['train_samples']:,} 封训练邮件和 {feature_analysis['validation_samples']:,} 封验证邮件；每个模型固定原先选出的 C，只改变 TF-IDF 的 n-gram 范围。以下均为验证集结果，不使用测试集选特征。")
@@ -160,11 +241,11 @@ elif page=='实验看板':
                 '仅 unigram 词项数':item['unigram']['feature_count'],
                 '组合词项数':item['unigram_bigram']['feature_count'],
             } for name,item in feature_analysis['models'].items()])
-            st.dataframe(comparisons,hide_index=True,use_container_width=True)
+            st.dataframe(comparisons,hide_index=True,width='stretch')
             st.caption('F1 变化为加入 bigram 后减去仅 unigram；正值表示验证集 F1 提升。')
             a,b=st.columns(2)
-            with a: model_name=st.selectbox('查看模型词项',list(feature_analysis['models']))
-            with b: representation=st.selectbox('TF-IDF 设置',['unigram + bigram','仅 unigram'])
+            with a: model_name=st.selectbox('查看模型词项',list(feature_analysis['models']),key='feature_model')
+            with b: representation=st.selectbox('TF-IDF 设置',['unigram + bigram','仅 unigram'],key='feature_setting')
             setting='unigram_bigram' if representation=='unigram + bigram' else 'unigram'
             weights=feature_analysis['models'][model_name][setting]['top_terms']
             terms=pd.DataFrame([
@@ -176,7 +257,7 @@ elif page=='实验看板':
                        color_discrete_map={'偏向正常':'#128267','偏向钓鱼':'#c24136'},
                        title=f'{model_name} · 最高权重词项')
             fig.update_layout(height=540,yaxis={'categoryorder':'total ascending'})
-            st.plotly_chart(fig,use_container_width=True)
+            st.plotly_chart(fig,width='stretch')
             st.caption('正系数偏向钓鱼类，负系数偏向正常类；权重仅用于理解该线性模型的词项关联，不是因果解释或概率。')
             st.download_button('下载特征对照 JSON',json.dumps(feature_analysis,ensure_ascii=False,indent=2),
                                file_name='feature_analysis.json',mime='application/json')
@@ -190,7 +271,7 @@ elif page=='实验看板':
                        for key,path in model_files.items() if path.exists()}
         benchmark_ready=(benchmark
                          and benchmark.get('sample_count')==next(iter(results.values()))['test_samples']
-                         and benchmark.get('split_sha256')==hashlib.sha256((ART/'split.csv').read_bytes()).hexdigest()
+                         and benchmark.get('split_sha256')==sha256_of(ART/'split.csv')
                          and benchmark.get('model_files')==current_files
                          and all(name in benchmark.get('models',{}) for name in results))
         if benchmark_ready:
@@ -205,7 +286,7 @@ elif page=='实验看板':
                 '完整推理中位数 (ms/封)':efficiency.median_ms_per_email.map(lambda value:f'{value:.3f}'),
                 '模型加载 (ms)':efficiency.load_ms.map(lambda value:f'{value:.0f}'),
             })
-            st.dataframe(display,hide_index=True,use_container_width=True)
+            st.dataframe(display,hide_index=True,width='stretch')
             fig=px.scatter(efficiency,x='median_ms_per_email',y='f1',text='model',color='model',
                            log_x=True,color_discrete_sequence=['#2364dc','#28a88b','#9a78d0'],
                            title='检测效果与完整推理耗时')
@@ -219,7 +300,7 @@ elif page=='实验看板':
             fig.update_xaxes(title='耗时 (ms/封，对数刻度)',range=[-1.5,1.6],
                              tickvals=[.1,1,10],ticktext=['0.1','1','10'])
             fig.update_yaxes(title='Phishing F1',tickformat='.1%',range=[efficiency.f1.min()-.01,efficiency.f1.max()+.01])
-            st.plotly_chart(fig,use_container_width=True)
+            st.plotly_chart(fig,width='stretch')
             st.caption('耗时为每轮全测试集总耗时除以邮件数后的中位数；加载时间单独测量一次。结果仅用于同一设备、同一设置下的比较。')
             with st.expander('评测环境与重复测量'): st.json(benchmark)
             st.download_button('下载效率评测 JSON',json.dumps(benchmark,ensure_ascii=False,indent=2),file_name='benchmark.json',mime='application/json')
@@ -227,10 +308,10 @@ elif page=='实验看板':
             st.info('尚无与当前测试集匹配的统一评测结果。运行 python benchmark.py 后显示。')
         info=read_json('data_info.json')
         with st.expander('数据划分与复现信息'): st.json(info)
-        ablation=read_json('ablation.json')
+        ablation=read_json('length_ablation.json') or read_json('ablation.json')
         if ablation:
             st.subheader('输入长度消融（验证集）' if len(ablation)>1 else 'DistilBERT 训练配置与验证结果')
-            st.dataframe(pd.DataFrame(ablation),use_container_width=True)
+            st.dataframe(pd.DataFrame(ablation),width='stretch')
             histories=[]
             for row in ablation:
                 history=read_json(f'transformer-run/history-{row["max_length"]}.json')
@@ -240,9 +321,9 @@ elif page=='实验看板':
                 history=pd.DataFrame(histories)
                 a,b=st.columns(2)
                 if 'loss' in history:
-                    with a: st.plotly_chart(px.line(history.dropna(subset=['loss']),x='epoch',y='loss',color='max_length',title='训练 Loss'),use_container_width=True)
+                    with a: st.plotly_chart(px.line(history.dropna(subset=['loss']),x='epoch',y='loss',color='max_length',title='训练 Loss'),width='stretch')
                 if 'eval_f1' in history:
-                    with b: st.plotly_chart(px.line(history.dropna(subset=['eval_f1']),x='epoch',y='eval_f1',color='max_length',markers=True,title='验证集 Phishing F1'),use_container_width=True)
+                    with b: st.plotly_chart(px.line(history.dropna(subset=['eval_f1']),x='epoch',y='eval_f1',color='max_length',markers=True,title='验证集 Phishing F1'),width='stretch')
             with st.expander('DistilBERT 复现信息'): st.json(read_json('transformer_config.json'))
         st.download_button('下载指标 JSON',json.dumps(results,ensure_ascii=False,indent=2),file_name='metrics.json',mime='application/json')
 else:
@@ -258,7 +339,7 @@ else:
             'config_sha256':ART/'transformer_config.json',
             'tokenizer_sha256':ART/'distilbert/tokenizer.json',
         }
-        current_sources={key:hashlib.sha256(path.read_bytes()).hexdigest()
+        current_sources={key:sha256_of(path)
                          for key,path in source_paths.items() if path.exists()}
         analysis_ready=(analysis and analysis.get('sources')==current_sources
                         and analysis.get('sample_count')==len(df))
@@ -281,7 +362,7 @@ else:
             fig.update_layout(showlegend=False,height=350,yaxis={'categoryorder':'total ascending'})
             fig.update_xaxes(title='邮件数',dtick=5)
             fig.update_yaxes(title=None)
-            st.plotly_chart(fig,use_container_width=True)
+            st.plotly_chart(fig,width='stretch')
 
             st.markdown('**错判邮件的文本特征**')
             feature_rows=pd.DataFrame([{
@@ -292,18 +373,18 @@ else:
                 'SVM 错判':item['errors_by_model']['svm'],
                 'DistilBERT 错判':item['errors_by_model']['distilbert'],
             } for item in analysis['feature_summary']])
-            st.dataframe(feature_rows,hide_index=True,use_container_width=True)
+            st.dataframe(feature_rows,hide_index=True,width='stretch')
             st.caption('同一封邮件可命中多个特征，行数不能相加；这些规则只描述文本，不能证明模型出错的原因。')
             with st.expander('特征判定规则'): st.json(analysis['feature_rules'])
             st.download_button('下载错误分析 JSON',json.dumps(analysis,ensure_ascii=False,indent=2),
                                file_name='error_analysis.json',mime='application/json')
 
             st.subheader('检查具体邮件')
-            model_name=st.selectbox('模型',['全部模型',*analysis['models'].values()])
-            kind=st.radio('错误类型',['全部','误报：正常 → 钓鱼','漏报：钓鱼 → 正常'],horizontal=True)
+            model_name=st.selectbox('模型',['全部模型',*analysis['models'].values()],key='error_model')
+            kind=st.radio('错误类型',['全部','误报：正常 → 钓鱼','漏报：钓鱼 → 正常'],horizontal=True,key='error_kind')
             pattern_options=['全部组合']+[item['display'] for item in analysis['patterns'] if item['count']]
-            pattern_name=st.selectbox('错误组合',pattern_options)
-            feature_name=st.selectbox('文本特征',['全部特征',*analysis['feature_rules']])
+            pattern_name=st.selectbox('错误组合',pattern_options,key='error_pattern')
+            feature_name=st.selectbox('文本特征',['全部特征',*analysis['feature_rules']],key='error_feature')
             model_key=next((key for key,name in analysis['models'].items() if name==model_name),None)
             chosen_pattern=next((item['pattern'] for item in analysis['patterns']
                                  if item['display']==pattern_name),None)
@@ -323,7 +404,7 @@ else:
                 } for case in cases])
                 st.download_button('下载当前筛选 CSV',export.to_csv(index=False),
                                    file_name='filtered_errors.csv',mime='text/csv')
-                show_all=st.checkbox('显示全部匹配样本')
+                show_all=st.checkbox('显示全部匹配样本',key='error_show_all')
                 for case in cases if show_all else cases[:30]:
                     names='、'.join({'lr':'LR','svm':'SVM','distilbert':'DistilBERT'}[key]
                                    for key in case['wrong_models'])
@@ -336,8 +417,8 @@ else:
         else:
             st.info('错误分析尚未生成或已过期。运行 python error_analysis.py 后显示分歧统计。')
             keys=[c[:-5] for c in df.columns if c.endswith('_pred')]
-            key=st.selectbox('模型',keys)
-            kind=st.radio('错误类型',['误报：正常 → 钓鱼','漏报：钓鱼 → 正常'],horizontal=True)
+            key=st.selectbox('模型',keys,key='fallback_model')
+            kind=st.radio('错误类型',['误报：正常 → 钓鱼','漏报：钓鱼 → 正常'],horizontal=True,key='fallback_kind')
             true=0 if kind.startswith('误报') else 1
             errors=df[(df.label==true)&(df[key+'_pred']!=df.label)]
             st.caption(f'共 {len(errors)} 条；邮件以纯文本显示，不渲染邮件 HTML。')
