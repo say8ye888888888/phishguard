@@ -1,4 +1,4 @@
-import json, re, time, os
+import hashlib, json, re, time, os
 from pathlib import Path
 os.environ.setdefault('HF_HOME',str(Path(__file__).resolve().parent/'.cache'/'huggingface'))
 import joblib
@@ -25,6 +25,11 @@ def load_model(key): return joblib.load(ART/f'{key}.joblib')
 def read_json(name):
     p=ART/name
     return json.loads(p.read_text(encoding='utf-8')) if p.exists() else {}
+
+@st.cache_data(show_spinner=False)
+def model_fingerprint(path,size,mtime_ns):
+    with path.open('rb') as model_file:
+        return {'size':size,'sha256':hashlib.file_digest(model_file,'sha256').hexdigest()}
 
 @st.cache_resource
 def load_transformer(model_version):
@@ -112,13 +117,16 @@ elif page=='实验看板':
     st.subheader('模型表现，一目了然')
     if not results: st.info('等待真实实验结果。运行 python train.py 后自动显示。')
     else:
-        rows=pd.DataFrame([dict(model=n,**{k:v for k,v in r.items() if k in ['accuracy','precision','recall','f1','ap','fpr','ms_per_email','validation_f1']}) for n,r in results.items()])
+        rows=pd.DataFrame([dict(model=n,**{k:v for k,v in r.items() if k in ['accuracy','precision','recall','f1','ap','fpr','validation_f1']}) for n,r in results.items()])
         selection=read_json('selected.json').get('name',rows.model.iloc[0])
         st.caption(f'部署模型按验证集 F1 选择：{selection}。以下为固定测试集结果，每个模型使用 {next(iter(results.values()))["test_samples"]:,} 条测试邮件。')
         names=list(results)
         view_name=st.selectbox('查看模型指标',names,index=names.index(selection) if selection in names else 0)
         chosen=results[view_name]
-        for col,(title,key) in zip(st.columns(4),[('Accuracy','accuracy'),('Phishing F1','f1'),('Precision','precision'),('Recall','recall')]): col.metric(title,f'{chosen[key]:.2%}')
+        metric_items=[('Accuracy','accuracy'),('Phishing F1','f1'),('Precision','precision'),('Recall','recall')]
+        for row in (metric_items[:2],metric_items[2:]):
+            for col,(title,key) in zip(st.columns(2),row):
+                col.metric(title,f'{chosen[key]:.2%}')
         st.dataframe(rows.set_index('model').round(4),use_container_width=True)
         a,b=st.columns(2)
         with a:
@@ -128,15 +136,95 @@ elif page=='实验看板':
             name=st.selectbox('混淆矩阵模型',names,index=names.index(view_name))
             fig=px.imshow(results[name]['matrix'],x=['预测正常','预测钓鱼'],y=['实际正常','实际钓鱼'],text_auto=True,color_continuous_scale='Blues',title='Confusion matrix')
             st.plotly_chart(fig,use_container_width=True)
-        a,b=st.columns(2)
-        with a:
-            fig=go.Figure()
-            for name,r in results.items(): fig.add_trace(go.Scatter(x=r['pr_recall'],y=r['pr_precision'],name=name,mode='lines'))
-            fig.update_layout(title='Precision–Recall',xaxis_title='Recall',yaxis_title='Precision')
+        fig=go.Figure()
+        for name,r in results.items(): fig.add_trace(go.Scatter(x=r['pr_recall'],y=r['pr_precision'],name=name,mode='lines'))
+        fig.update_layout(title='Precision–Recall',xaxis_title='Recall',yaxis_title='Precision',height=350)
+        st.plotly_chart(fig,use_container_width=True)
+
+        st.subheader('TF-IDF 特征对照')
+        feature_analysis=read_json('feature_analysis.json')
+        feature_model_files={'lr':ART/'lr.joblib','svm':ART/'svm.joblib'}
+        current_feature_models={key:model_fingerprint(path,path.stat().st_size,path.stat().st_mtime_ns)
+                                for key,path in feature_model_files.items() if path.exists()}
+        feature_ready=(feature_analysis
+                       and feature_analysis.get('split_sha256')==hashlib.sha256((ART/'split.csv').read_bytes()).hexdigest()
+                       and feature_analysis.get('results_sha256')==hashlib.sha256((ART/'results.json').read_bytes()).hexdigest()
+                       and feature_analysis.get('model_files')==current_feature_models)
+        if feature_ready:
+            st.caption(f"相同的 {feature_analysis['train_samples']:,} 封训练邮件和 {feature_analysis['validation_samples']:,} 封验证邮件；每个模型固定原先选出的 C，只改变 TF-IDF 的 n-gram 范围。以下均为验证集结果，不使用测试集选特征。")
+            comparisons=pd.DataFrame([{
+                '模型':name,
+                '仅 unigram F1':f"{item['unigram']['validation_f1']:.2%}",
+                'unigram + bigram F1':f"{item['unigram_bigram']['validation_f1']:.2%}",
+                'F1 变化（百分点）':f"{item['delta_f1_percentage_points']:+.2f}",
+                '仅 unigram 词项数':item['unigram']['feature_count'],
+                '组合词项数':item['unigram_bigram']['feature_count'],
+            } for name,item in feature_analysis['models'].items()])
+            st.dataframe(comparisons,hide_index=True,use_container_width=True)
+            st.caption('F1 变化为加入 bigram 后减去仅 unigram；正值表示验证集 F1 提升。')
+            a,b=st.columns(2)
+            with a: model_name=st.selectbox('查看模型词项',list(feature_analysis['models']))
+            with b: representation=st.selectbox('TF-IDF 设置',['unigram + bigram','仅 unigram'])
+            setting='unigram_bigram' if representation=='unigram + bigram' else 'unigram'
+            weights=feature_analysis['models'][model_name][setting]['top_terms']
+            terms=pd.DataFrame([
+                {'词项':term['term'],'权重':term['weight'],'方向':direction}
+                for direction,values in [('偏向正常',weights['safe']),('偏向钓鱼',weights['phishing'])]
+                for term in values
+            ])
+            fig=px.bar(terms,x='权重',y='词项',color='方向',orientation='h',
+                       color_discrete_map={'偏向正常':'#128267','偏向钓鱼':'#c24136'},
+                       title=f'{model_name} · 最高权重词项')
+            fig.update_layout(height=540,yaxis={'categoryorder':'total ascending'})
             st.plotly_chart(fig,use_container_width=True)
-        with b:
-            st.plotly_chart(px.bar(rows,x='model',y='ms_per_email',title='推理耗时 / ms per email',color_discrete_sequence=['#2364dc']),use_container_width=True)
-            st.caption('传统模型为 CPU 批处理、含 TF-IDF；不同硬件的结果不能直接解释为模型本身的速度差异。')
+            st.caption('正系数偏向钓鱼类，负系数偏向正常类；权重仅用于理解该线性模型的词项关联，不是因果解释或概率。')
+            st.download_button('下载特征对照 JSON',json.dumps(feature_analysis,ensure_ascii=False,indent=2),
+                               file_name='feature_analysis.json',mime='application/json')
+        else:
+            st.info('特征对照尚未生成或已过期。运行 python feature_analysis.py 后显示。')
+
+        st.subheader('统一推理效率')
+        benchmark=read_json('benchmark.json')
+        model_files={'lr':ART/'lr.joblib','svm':ART/'svm.joblib','distilbert':ART/'distilbert/model.safetensors'}
+        current_files={key:model_fingerprint(path,path.stat().st_size,path.stat().st_mtime_ns)
+                       for key,path in model_files.items() if path.exists()}
+        benchmark_ready=(benchmark
+                         and benchmark.get('sample_count')==next(iter(results.values()))['test_samples']
+                         and benchmark.get('split_sha256')==hashlib.sha256((ART/'split.csv').read_bytes()).hexdigest()
+                         and benchmark.get('model_files')==current_files
+                         and all(name in benchmark.get('models',{}) for name in results))
+        if benchmark_ready:
+            st.caption(f"同一台 {benchmark['device']} 设备 · 测试集 {benchmark['sample_count']:,} 封 · 每批 {benchmark['batch_size']} 封 · 预热后重复 {benchmark['repeats']} 次。完整推理包含 TF-IDF 或分词，不含模型加载。测于 {benchmark['measured_at'].replace('T',' ')[:16]}。")
+            efficiency=pd.DataFrame([
+                {'model':name,'f1':results[name]['f1'],**benchmark['models'][name]}
+                for name in results
+            ])
+            display=pd.DataFrame({
+                '模型':efficiency.model,
+                'Phishing F1':efficiency.f1.map(lambda value:f'{value:.2%}'),
+                '完整推理中位数 (ms/封)':efficiency.median_ms_per_email.map(lambda value:f'{value:.3f}'),
+                '模型加载 (ms)':efficiency.load_ms.map(lambda value:f'{value:.0f}'),
+            })
+            st.dataframe(display,hide_index=True,use_container_width=True)
+            fig=px.scatter(efficiency,x='median_ms_per_email',y='f1',text='model',color='model',
+                           log_x=True,color_discrete_sequence=['#2364dc','#28a88b','#9a78d0'],
+                           title='检测效果与完整推理耗时')
+            for trace in fig.data:
+                trace.update(marker_size=14,textposition={
+                    'Logistic Regression':'bottom right',
+                    'Linear SVM':'top right',
+                    'DistilBERT':'top left',
+                }[trace.name])
+            fig.update_layout(showlegend=False,height=350)
+            fig.update_xaxes(title='耗时 (ms/封，对数刻度)',range=[-1.5,1.6],
+                             tickvals=[.1,1,10],ticktext=['0.1','1','10'])
+            fig.update_yaxes(title='Phishing F1',tickformat='.1%',range=[efficiency.f1.min()-.01,efficiency.f1.max()+.01])
+            st.plotly_chart(fig,use_container_width=True)
+            st.caption('耗时为每轮全测试集总耗时除以邮件数后的中位数；加载时间单独测量一次。结果仅用于同一设备、同一设置下的比较。')
+            with st.expander('评测环境与重复测量'): st.json(benchmark)
+            st.download_button('下载效率评测 JSON',json.dumps(benchmark,ensure_ascii=False,indent=2),file_name='benchmark.json',mime='application/json')
+        else:
+            st.info('尚无与当前测试集匹配的统一评测结果。运行 python benchmark.py 后显示。')
         info=read_json('data_info.json')
         with st.expander('数据划分与复现信息'): st.json(info)
         ablation=read_json('ablation.json')
@@ -163,12 +251,96 @@ else:
     if not p.exists(): st.info('训练完成后可查看实际误分类样本。')
     else:
         df=pd.read_csv(p)
-        keys=[c[:-5] for c in df.columns if c.endswith('_pred')]
-        key=st.selectbox('模型',keys)
-        kind=st.radio('错误类型',['误报：正常 → 钓鱼','漏报：钓鱼 → 正常'],horizontal=True)
-        true=0 if kind.startswith('误报') else 1
-        errors=df[(df.label==true)&(df[key+'_pred']!=df.label)]
-        st.caption(f'共 {len(errors)} 条；邮件以纯文本显示，不渲染邮件 HTML。')
-        for _,row in errors.head(30).iterrows():
-            with st.expander(f"样本 {row['id']} · {len(str(row.text)):,} 字符"):
-                st.text(str(row.text)[:10000])
+        analysis=read_json('error_analysis.json')
+        source_paths={
+            'predictions_sha256':p,
+            'split_sha256':ART/'split.csv',
+            'config_sha256':ART/'transformer_config.json',
+            'tokenizer_sha256':ART/'distilbert/tokenizer.json',
+        }
+        current_sources={key:hashlib.sha256(path.read_bytes()).hexdigest()
+                         for key,path in source_paths.items() if path.exists()}
+        analysis_ready=(analysis and analysis.get('sources')==current_sources
+                        and analysis.get('sample_count')==len(df))
+        if analysis_ready:
+            st.caption(f"固定测试集 {analysis['sample_count']:,} 封；统计对象是实际错判，不包含模型分数阈值调整。")
+            only_one=sum(item['count'] for item in analysis['patterns'] if item['wrong_models']==1)
+            all_three=next(item['count'] for item in analysis['patterns'] if item['wrong_models']==3)
+            for col,(title,value) in zip(st.columns(3),[
+                ('有模型错判',analysis['any_model_errors']),
+                ('仅一个模型错判',only_one),
+                ('三模型均错',all_three),
+            ]): col.metric(title,value)
+
+            overlaps=pd.DataFrame([item for item in analysis['patterns'] if item['count']])
+            overlaps['模型数']=overlaps.wrong_models.astype(str)
+            fig=px.bar(overlaps,x='count',y='display',orientation='h',color='模型数',text='count',
+                       color_discrete_map={'1':'#2364dc','2':'#28a88b','3':'#9a78d0'},
+                       title='互斥错误组合')
+            fig.update_traces(textposition='outside',cliponaxis=False)
+            fig.update_layout(showlegend=False,height=350,yaxis={'categoryorder':'total ascending'})
+            fig.update_xaxes(title='邮件数',dtick=5)
+            fig.update_yaxes(title=None)
+            st.plotly_chart(fig,use_container_width=True)
+
+            st.markdown('**错判邮件的文本特征**')
+            feature_rows=pd.DataFrame([{
+                '文本特征':item['feature'],
+                '测试邮件':item['test_samples'],
+                '任一模型错判':item['any_model_errors'],
+                'LR 错判':item['errors_by_model']['lr'],
+                'SVM 错判':item['errors_by_model']['svm'],
+                'DistilBERT 错判':item['errors_by_model']['distilbert'],
+            } for item in analysis['feature_summary']])
+            st.dataframe(feature_rows,hide_index=True,use_container_width=True)
+            st.caption('同一封邮件可命中多个特征，行数不能相加；这些规则只描述文本，不能证明模型出错的原因。')
+            with st.expander('特征判定规则'): st.json(analysis['feature_rules'])
+            st.download_button('下载错误分析 JSON',json.dumps(analysis,ensure_ascii=False,indent=2),
+                               file_name='error_analysis.json',mime='application/json')
+
+            st.subheader('检查具体邮件')
+            model_name=st.selectbox('模型',['全部模型',*analysis['models'].values()])
+            kind=st.radio('错误类型',['全部','误报：正常 → 钓鱼','漏报：钓鱼 → 正常'],horizontal=True)
+            pattern_options=['全部组合']+[item['display'] for item in analysis['patterns'] if item['count']]
+            pattern_name=st.selectbox('错误组合',pattern_options)
+            feature_name=st.selectbox('文本特征',['全部特征',*analysis['feature_rules']])
+            model_key=next((key for key,name in analysis['models'].items() if name==model_name),None)
+            chosen_pattern=next((item['pattern'] for item in analysis['patterns']
+                                 if item['display']==pattern_name),None)
+            cases=[case for case in analysis['cases']
+                   if (model_key is None or model_key in case['wrong_models'])
+                   and (kind=='全部' or case['type']==kind[:2])
+                   and (chosen_pattern is None or case['pattern']==chosen_pattern)
+                   and (feature_name=='全部特征' or feature_name in case['features'])]
+            cases.sort(key=lambda case:(-len(case['wrong_models']),case['id']))
+            st.caption(f"匹配 {len(cases)} 条。邮件仅以纯文本显示，不渲染 HTML 或访问链接。")
+            if cases:
+                lookup=df.set_index('id')
+                export=pd.DataFrame([{
+                    'id':case['id'],'label':case['label'],'error_type':case['type'],
+                    'wrong_models':case['pattern'],'features':'、'.join(case['features']),
+                    'token_count':case['token_count'],'text':lookup.at[case['id'],'text'],
+                } for case in cases])
+                st.download_button('下载当前筛选 CSV',export.to_csv(index=False),
+                                   file_name='filtered_errors.csv',mime='text/csv')
+                show_all=st.checkbox('显示全部匹配样本')
+                for case in cases if show_all else cases[:30]:
+                    names='、'.join({'lr':'LR','svm':'SVM','distilbert':'DistilBERT'}[key]
+                                   for key in case['wrong_models'])
+                    with st.expander(f"样本 {case['id']} · {case['type']} · 错判：{names}"):
+                        st.caption(f"文本特征：{'、'.join(case['features'])} · DistilBERT token 数：{case['token_count']}")
+                        text=str(lookup.at[case['id'],'text'])
+                        st.text(text[:10000])
+                        if len(text)>10000: st.caption('仅展示前 10,000 字符；下载 CSV 可查看完整内容。')
+            else: st.info('当前筛选没有匹配的错判邮件。')
+        else:
+            st.info('错误分析尚未生成或已过期。运行 python error_analysis.py 后显示分歧统计。')
+            keys=[c[:-5] for c in df.columns if c.endswith('_pred')]
+            key=st.selectbox('模型',keys)
+            kind=st.radio('错误类型',['误报：正常 → 钓鱼','漏报：钓鱼 → 正常'],horizontal=True)
+            true=0 if kind.startswith('误报') else 1
+            errors=df[(df.label==true)&(df[key+'_pred']!=df.label)]
+            st.caption(f'共 {len(errors)} 条；邮件以纯文本显示，不渲染邮件 HTML。')
+            for _,row in errors.head(30).iterrows():
+                with st.expander(f"样本 {row['id']} · {len(str(row.text)):,} 字符"):
+                    st.text(str(row.text)[:10000])
