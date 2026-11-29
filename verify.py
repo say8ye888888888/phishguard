@@ -4,6 +4,7 @@ import pandas as pd
 from sklearn.metrics import f1_score, accuracy_score
 from streamlit.testing.v1 import AppTest
 from core import ART, ROOT
+from stats import bootstrap_f1, mcnemar
 
 def main():
     split=pd.read_csv(ART/'split.csv')
@@ -48,20 +49,26 @@ def main():
         for case in analysis['cases']:
             row=indexed.loc[case['id']]
             assert case['wrong_models']==[key for _,key in pairs if row[f'{key}_pred']!=row.label]
+    for name,key in pairs:
+        interval=bootstrap_f1(predictions.label,predictions[key+'_pred'],n_boot=500)
+        assert abs(interval['f1']-results[name]['f1'])<1e-12
+        assert interval['lo']<interval['hi'],'Bootstrap interval collapsed'
+    assert mcnemar(predictions.label,predictions.svm_pred,predictions.svm_pred)['p_value']==1.0
     app=AppTest.from_file(str(ROOT/'app.py')).run(timeout=30)
     assert not app.exception,app.exception
-    app.button[0].click().run()
-    app.button[2].click().run(timeout=30)
+    app.button('fill_phishing').click().run()
+    app.button('detect_run').click().run(timeout=30)
     assert not app.exception,app.exception
     assert any('疑似钓鱼邮件' in m.value for m in app.markdown),'Demo prediction missing'
+    assert any(item.label=='批量检测 CSV' for item in app.expander),'Batch scoring panel missing'
     if 'DistilBERT' in results:
-        app.selectbox[0].select('DistilBERT').run()
-        app.button[2].click().run(timeout=60)
+        app.selectbox('detect_model').select('DistilBERT').run()
+        app.button('detect_run').click().run(timeout=60)
         assert not app.exception,app.exception
         assert not app.error,'Transformer UI inference failed'
         assert any('模型：DistilBERT' in m.value for m in app.markdown),'Transformer result missing'
     for page in ['实验看板','错误案例']:
-        app.radio[0].set_value(page).run(timeout=30)
+        app.radio('page_nav').set_value(page).run(timeout=30)
         assert not app.exception,app.exception
         if page=='实验看板' and (ART/'benchmark.json').exists():
             assert any(heading.value=='统一推理效率' for heading in app.subheader)
@@ -69,20 +76,25 @@ def main():
         if page=='实验看板' and feature_path.exists():
             assert any(heading.value=='TF-IDF 特征对照' for heading in app.subheader)
             assert not any('特征对照尚未生成或已过期' in item.value for item in app.info)
-            app.selectbox[2].select('Linear SVM').run(timeout=30)
-            app.selectbox[3].select('仅 unigram').run(timeout=30)
+            app.selectbox('feature_model').select('Linear SVM').run(timeout=30)
+            app.selectbox('feature_setting').select('仅 unigram').run(timeout=30)
             assert not app.exception,app.exception
+        if page=='实验看板':
+            assert any(heading.value=='统计不确定性' for heading in app.subheader),'Uncertainty section missing'
+            assert not any('尚无预测文件' in item.value for item in app.info)
+            assert any(heading.value=='校准与工作点' for heading in app.subheader),'Calibration section missing'
+            assert not any('校准结果尚未生成或已过期' in item.value for item in app.info)
         if page=='错误案例' and analysis_path.exists():
             assert not any('错误分析尚未生成或已过期' in item.value for item in app.info)
         if 'DistilBERT' in results:
-            app.selectbox[0].select('DistilBERT').run(timeout=30)
+            app.selectbox('metric_model' if page=='实验看板' else 'error_model').select('DistilBERT').run(timeout=30)
             assert not app.exception,app.exception
             if page=='实验看板':
                 assert app.metric[0].value==f"{results['DistilBERT']['accuracy']:.2%}"
             else:
                 assert any(item.label.startswith('样本 ') for item in app.expander),'DistilBERT error cases not displayed'
                 if analysis_path.exists():
-                    app.selectbox[1].select('三模型均错').run(timeout=30)
+                    app.selectbox('error_pattern').select('三模型均错').run(timeout=30)
                     assert not app.exception,app.exception
                     expected=next(item['count'] for item in analysis['patterns'] if item['wrong_models']==3)
                     assert sum(item.label.startswith('样本 ') for item in app.expander)==expected

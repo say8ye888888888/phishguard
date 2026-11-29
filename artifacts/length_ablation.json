@@ -1,0 +1,14 @@
+[
+  {
+    "max_length": 128,
+    "validation_f1": 0.974304068522484,
+    "training_seconds": 206.77513904194348,
+    "validation_truncated_fraction": 0.7211972119721197
+  },
+  {
+    "max_length": 256,
+    "validation_f1": 0.9775880469583778,
+    "training_seconds": 468.77604425000027,
+    "validation_truncated_fraction": 0.4932349323493235
+  }
+]

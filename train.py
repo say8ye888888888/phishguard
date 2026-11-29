@@ -67,7 +67,25 @@ def main():
     df=prepare(__import__('pathlib').Path(args.data))
     if args.prepare_only: return
     train=df[df.split=='train']; val=df[df.split=='validation']; test=df[df.split=='test']
-    results={}; predictions=test[['id','text','label']].copy()
+    split_hash=hashlib.sha256((ART/'split.csv').read_bytes()).hexdigest()
+    # Keep results and predictions that belong to this split, so retraining the
+    # linear models does not silently drop the DistilBERT entry from the dashboard.
+    results={}
+    if (ART/'results.json').exists():
+        for name,entry in json.loads((ART/'results.json').read_text(encoding='utf-8')).items():
+            if entry.get('split_sha256')==split_hash:
+                results[name]=entry
+            else:
+                print(f'Ignoring saved {name} result: it belongs to another split',flush=True)
+    predictions=test[['id','text','label']].copy()
+    if (ART/'predictions.csv').exists():
+        saved=pd.read_csv(ART/'predictions.csv')
+        if set(saved.id)==set(test.id) and saved.id.is_unique:
+            kept=[column for column in saved.columns if column.startswith('distilbert')]
+            if kept:
+                predictions=predictions.merge(saved[['id',*kept]],on='id',how='left')
+        else:
+            print('Ignoring saved predictions: they belong to another split',flush=True)
     for name, cls in [('Logistic Regression',LogisticRegression),('Linear SVM',LinearSVC)]:
         best=None; best_f1=-1; started=time.perf_counter(); trials=[]
         for c in [0.5,1,2]:
@@ -85,6 +103,7 @@ def main():
         result.update(validation_f1=float(best_f1),best_C=best_c,tuning_seconds=seconds,ms_per_email=elapsed/len(test)*1000,test_samples=len(test),trials=trials,hardware=platform.processor() or platform.machine(),timing='CPU, full test batch, one warmup, includes TF-IDF')
         key='lr' if name=='Logistic Regression' else 'svm'
         joblib.dump(best,ART/f'{key}.joblib')
+        result.update(split_sha256=split_hash)
         results[name]=result
         predictions[key+'_pred']=pred
         predictions[key+'_score']=scores
