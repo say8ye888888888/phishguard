@@ -1,0 +1,89 @@
+{
+ "method": "Exploratory: route only uncertain Linear SVM decisions to DistilBERT.\n\nThe Platt-calibrated SVM probability (coefficients from artifacts/calibration.json,\nfitted on validation) decides most emails; an email whose probability falls\nstrictly inside (lo, hi) is passed to DistilBERT instead. Three fixed, round\nbands are reported on test. When artifacts/distilbert_validation_predictions.csv\nexists (written by inference_cost.py), the symmetric band (t, 1 - t) that gives the\nfewest validation errors is also chosen on validation alone, with a routing cap of\n10% of emails, and then applied once to test. For the 256-token model this uses the\nsame-machine seed-42 rerun (validation and test from one model). Writes artifacts/cascade_analysis.json.",
+ "bands": {
+  "0.1-0.9": {
+   "validation_routed": 125,
+   "validation_routed_share": 0.05125051250512505,
+   "validation_svm_errors_routed": 24,
+   "validation_svm_errors": 37,
+   "test_routed": 104,
+   "test_routed_share": 0.042173560421735604,
+   "test_svm_errors_routed": 27,
+   "test_svm_errors": 34,
+   "svm_calibrated_f1": 0.9810901001112347,
+   "cascade_distilbert_128_errors": 28,
+   "cascade_distilbert_128_f1": 0.9844789356984479,
+   "cascade_distilbert_256_errors": 23,
+   "cascade_distilbert_256_f1": 0.9872434830837493
+  },
+  "0.05-0.95": {
+   "validation_routed": 182,
+   "validation_routed_share": 0.07462074620746208,
+   "validation_svm_errors_routed": 28,
+   "validation_svm_errors": 37,
+   "test_routed": 168,
+   "test_routed_share": 0.0681265206812652,
+   "test_svm_errors_routed": 32,
+   "test_svm_errors": 34,
+   "svm_calibrated_f1": 0.9810901001112347,
+   "cascade_distilbert_128_errors": 29,
+   "cascade_distilbert_128_f1": 0.9838978345363687,
+   "cascade_distilbert_256_errors": 20,
+   "cascade_distilbert_256_f1": 0.9889012208657048
+  },
+  "0.02-0.98": {
+   "validation_routed": 289,
+   "validation_routed_share": 0.11849118491184912,
+   "validation_svm_errors_routed": 35,
+   "validation_svm_errors": 37,
+   "test_routed": 272,
+   "test_routed_share": 0.11030008110300081,
+   "test_svm_errors_routed": 33,
+   "test_svm_errors": 34,
+   "svm_calibrated_f1": 0.9810901001112347,
+   "cascade_distilbert_128_errors": 35,
+   "cascade_distilbert_128_f1": 0.9805663520266519,
+   "cascade_distilbert_256_errors": 23,
+   "cascade_distilbert_256_f1": 0.9872434830837493
+  }
+ },
+ "validation_tuned": {
+  "grid": "t in 0.01..0.49 step 0.01, band (t, 1-t), validation routing share <= 10%",
+  "models": {
+   "distilbert_128": {
+    "threshold": 0.1,
+    "band": [
+     0.1,
+     0.9
+    ],
+    "validation_routed": 125,
+    "validation_routed_share": 0.05125051250512505,
+    "validation_svm_errors": 37,
+    "validation_cascade_errors": 27,
+    "test_routed": 104,
+    "test_routed_share": 0.042173560421735604,
+    "test_svm_errors": 34,
+    "test_cascade_errors": 28,
+    "test_svm_f1": 0.9810901001112347,
+    "test_cascade_f1": 0.9844789356984479
+   },
+   "distilbert_256": {
+    "threshold": 0.1,
+    "band": [
+     0.1,
+     0.9
+    ],
+    "validation_routed": 125,
+    "validation_routed_share": 0.05125051250512505,
+    "validation_svm_errors": 37,
+    "validation_cascade_errors": 25,
+    "test_routed": 104,
+    "test_routed_share": 0.042173560421735604,
+    "test_svm_errors": 34,
+    "test_cascade_errors": 27,
+    "test_svm_f1": 0.9810901001112347,
+    "test_cascade_f1": 0.9850083287062743
+   }
+  }
+ }
+}

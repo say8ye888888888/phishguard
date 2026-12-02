@@ -1,0 +1,10 @@
+% Numbers that come from the same-machine DistilBERT cost run
+% (.cache/exp/cost-intel, see artifacts/training_cost.json).
+% Measured 2026-12-02 on the i5-14600KF, fp32, 6 threads, seed 42.
+\newcommand{\dbTrainOneTwoEight}{1{,}367}      % s, Trainer.train() wall time, 128 tokens
+\newcommand{\dbEvalOneTwoEight}{73}            % s, two per-epoch validation passes
+\newcommand{\dbTrainTwoFiveSix}{3{,}018}           % s, 256 tokens
+\newcommand{\dbEvalTwoFiveSix}{158}            % s
+\newcommand{\dbRatio}{2.2}                     % 256 / 128 training time
+\newcommand{\dbValOneTwoEight}{97.37}          % validation F1 (%) of this run
+\newcommand{\dbValTwoFiveSix}{98.18}

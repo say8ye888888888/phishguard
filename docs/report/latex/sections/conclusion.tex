@@ -1,0 +1,18 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+On a leakage-aware split of 17,170 emails, a TF-IDF linear SVM reaches 98.05\%
+phishing F1 and DistilBERT-128 is about one point behind, mostly because of
+truncation. At 256 tokens the transformer ties with the SVM, at about 680 times
+its training cost and 200 times its inference cost. The two families make
+different errors, so a linear filter that escalates uncertain emails to a
+transformer is a promising design. The audit shows that this benchmark measures
+spam detection on campaigns similar to those in training, so a high score on it,
+for any model including LLMs, says little about modern targeted phishing.
+Appendix~\ref{sec:limitations} lists the limitations of this study.
+
+\begin{ack}
+This report is the final project of Group 18 for COMP7607 Natural Language
+Processing at The University of Hong Kong. Appendix~\ref{app:contributions}
+lists each member's contribution.
+\end{ack}

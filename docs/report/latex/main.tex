@@ -1,0 +1,82 @@
+\documentclass{article}
+
+% Course report: the preprint option gives a non-anonymous copy without line
+% numbers and without claiming acceptance at the conference.
+\usepackage[preprint]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+\graphicspath{{figures/}}
+
+% Replace the "Preprint." notice at the bottom of page 1 without editing the style file.
+\makeatletter
+\renewcommand{\@noticestring}{COMP7607 Natural Language Processing, Group 18 final project report.}
+\makeatother
+\input{numbers}
+
+\title{Reading More of the Email: TF-IDF Linear Models versus Fine-Tuned
+DistilBERT for Phishing Email Detection}
+
+% One block per author, separated by \And (and \AND for a forced line break),
+% as in the official template. The last line is the student ID.
+\author{%
+  Bai Ye \\
+  The University of Hong Kong \\
+  \texttt{3036790132} \\
+  \And
+  Hu Jiahui \\
+  The University of Hong Kong \\
+  \texttt{3036791344} \\
+  \And
+  Fu Hongbi \\
+  The University of Hong Kong \\
+  \texttt{3036790120} \\
+  \AND
+  Xu Qianqian \\
+  The University of Hong Kong \\
+  \texttt{3036837100} \\
+  \And
+  Hu Yaozhong \\
+  The University of Hong Kong \\
+  \texttt{3036791722} \\
+}
+
+\begin{document}
+
+\maketitle
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/data}
+\input{sections/method}
+\input{sections/results}
+\input{sections/ablation}
+\input{sections/cost}
+\input{sections/errors}
+\input{sections/discussion}
+\input{sections/conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\input{sections/contributions}
+\input{sections/appendix}
+
+\end{document}

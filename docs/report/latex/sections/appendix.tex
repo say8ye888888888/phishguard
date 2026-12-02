@@ -1,0 +1,237 @@
+\section{Limitations}
+\label{sec:limitations}
+
+\begin{itemize}
+  \item \textbf{One split.} All comparisons use one group-stratified split. The
+        length ablation disagrees between validation and test, and only repeated
+        independent splits can settle it.
+  \item \textbf{Label scheme.} The positive class is mostly generic spam
+        (Section~\ref{sec:audit}). The results say little about targeted
+        credential phishing, business email compromise or LLM-written lures.
+  \item \textbf{Residual overlap and source cues.} Template-level overlap between
+        training and test emails and corpus artefacts such as \emph{enron} inflate
+        every model's score. A cross-corpus or time-split evaluation would measure
+        generalisation better.
+  \item \textbf{Fixed transformer budget.} DistilBERT was trained for two epochs on
+        CPU with one learning rate. More epochs, 512 tokens, head+tail truncation
+        or a long-document model could move its results.
+  \item \textbf{Single reviewer.} The audit and error categories were assigned by
+        one reader with one primary category per email, so the shares carry wide
+        intervals.
+  \item \textbf{Cost measurements.} All costs come from one CPU and one run
+        per DistilBERT configuration. GPU costs were not measured.
+  \item \textbf{Cascade.} The band in Table~\ref{tab:cascade} was chosen on
+        the validation split, which also fitted the Platt scaling, and the
+        256-token rerun differs from the ablation's seed-42 run on 11 test emails.
+        The gain of 6--7 errors is small and comes from one split.
+\end{itemize}
+
+\section{Reproduction}
+\label{app:repro}
+
+The repository stores data, split, models and predictions with Git LFS. After
+\texttt{git lfs install} and a clone, every number in this report can be
+regenerated without retraining. The test split is fixed in
+\texttt{artifacts/split.csv} (SHA-256 prefix \texttt{90b3d418}).
+
+\begin{table}[H]
+  \caption{Scripts behind each part of the report. All read saved artifacts and
+  write a JSON file under \texttt{artifacts/}.}
+  \label{tab:scripts}
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lll}
+    \toprule
+    Report part & Script & Output \\
+    \midrule
+    Split, LR/SVM training (\S\ref{sec:data}, \S\ref{sec:method}) & \texttt{train.py} & \texttt{results.json}, \texttt{predictions.csv} \\
+    DistilBERT, length ablation (\S\ref{sec:ablation}) & \texttt{train\_transformer.py -{}-no-deploy} & \texttt{length\_ablation*.json} \\
+    Data audit (\S\ref{sec:audit}) & \texttt{data\_audit.py} & \texttt{data\_audit.json} \\
+    Calibration (\S\ref{sec:results}) & \texttt{calibration.py} & \texttt{calibration.json} \\
+    Inference benchmark (\S\ref{sec:cost}) & \texttt{inference\_cost.py} & \texttt{benchmark\_intel.json} \\
+    Training cost (\S\ref{sec:cost}) & \texttt{training\_cost.py} & \texttt{training\_cost.json} \\
+    Error statistics and review (\S\ref{sec:errors}) & \texttt{error\_analysis.py}, \texttt{manual\_review.py} & \texttt{manual\_review.json} \\
+    Cascade (\S\ref{sec:discussion}) & \texttt{cascade\_analysis.py} & \texttt{cascade\_analysis.json} \\
+    Tables and figures & \texttt{report\_data.py}, \texttt{make\_figures.py} & \texttt{report\_data.json} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+Software: Python 3.12, scikit-learn 1.4.2, PyTorch 2.6.0 (CPU), Transformers
+4.46.3, datasketch 1.10.0, Streamlit 1.53. The pretrained weights are
+\texttt{distilbert/distilbert-base-uncased} at revision \texttt{12040acc},
+fetched and hash-checked by \texttt{download\_pretrained.py}. Step-by-step
+instructions, including Git LFS setup and demo checks, are in
+\texttt{docs/REPRODUCE.md}.
+
+\section{TF-IDF features}
+\label{app:features}
+
+Only \texttt{ngram\_range} changes between the two settings below. $C$ stays at
+the value chosen for the main models, and the comparison uses validation only.
+
+\begin{table}[H]
+  \caption{Validation phishing F1 (\%) for unigram-only and unigram+bigram TF-IDF.}
+  \label{tab:ngram}
+  \centering
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+    Classifier & Unigram & Uni+bigram & $\Delta$ (pt) & Features \\
+    \midrule
+    LR ($C=2$)         & 96.89 & 96.99 & $+0.10$ & 57,303 vs 80,000 \\
+    Linear SVM ($C=1$) & 97.55 & 97.92 & $+0.37$ & 57,303 vs 80,000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \caption{Largest linear SVM coefficients (uni+bigram model). Positive weights
+  favour phishing. Weights are not probabilities or causal explanations.}
+  \label{tab:terms}
+  \centering
+  \small
+  \begin{tabular}{lr@{\hspace{2.5em}}lr}
+    \toprule
+    Phishing term & Weight & Safe term & Weight \\
+    \midrule
+    your       & 2.48 & enron    & $-3.22$ \\
+    2005       & 1.87 & the      & $-2.23$ \\
+    you        & 1.78 & thanks   & $-2.09$ \\
+    here       & 1.67 & vince    & $-2.04$ \\
+    remove     & 1.56 & wrote    & $-1.96$ \\
+    free       & 1.49 & 2002     & $-1.85$ \\
+    click here & 1.47 & louise   & $-1.68$ \\
+    2004       & 1.39 & attached & $-1.55$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Several high-weight terms are corpus artefacts rather than content: years
+(\emph{2004}, \emph{2005} for spam and \emph{2002} for ham) and personal names
+from the Enron mailbox (\emph{vince}, \emph{louise}).
+
+\section{Demonstration system}
+\label{sec:system}
+
+The models are served in a local Streamlit application with three pages
+(Figure~\ref{fig:demo}).
+\begin{itemize}
+  \item \textbf{Email detection.} A user pastes one email or uploads a CSV of up
+        to 2,000 rows, picks a model (the validation-selected SVM by default) and
+        gets a label, a score and the response time. Batch results download as
+        the original CSV plus a \texttt{prediction} column. Inputs over 200,000
+        characters are rejected, and input without Latin letters triggers a
+        warning that the models were trained on English. Rule-based text hints
+        (links, urgency words, account words) are shown separately and labelled
+        as reading aids, not explanations of the prediction. Links are never
+        fetched.
+  \item \textbf{Experiment dashboard.} Test metrics and confusion matrices,
+        bootstrap intervals and McNemar tests, calibration and operating points,
+        the TF-IDF feature comparison, the inference benchmark and the length
+        ablation. Everything is read from saved artifacts without recomputation,
+        and most blocks can be downloaded as JSON.
+  \item \textbf{Error browser.} The 80 test errors can be filtered by error type
+        and by which models fail, and each is shown as plain text.
+\end{itemize}
+The page logic is checked end to end by \texttt{verify.py}, which drives all
+three pages with Streamlit's testing API and recomputes the saved metrics. Nine
+unit tests for the statistics and preprocessing run in continuous integration.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{demo_detect}
+    \caption{Landing view with headline metrics.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{demo_dashboard}
+    \caption{Dashboard with the DistilBERT model selected.}
+  \end{subfigure}
+  \caption{The Streamlit demonstration (the interface text is in Chinese).}
+  \label{fig:demo}
+\end{figure}
+
+\section{Additional figures and tables}
+\label{app:figures}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth]{token_lengths}
+  \caption{Distribution of email length in DistilBERT tokens over all 17,170
+  emails, as a share of each class. Dashed lines mark the 128-, 256- and
+  512-token input limits.}
+  \label{fig:lengths}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{length_ablation}
+    \caption{Per-seed F1. Grey lines join runs with the same seed, black bars
+    mark the mean.}
+    \label{fig:ablation}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{errors_by_length}
+    \caption{Test error rate by email length. Numbers above bars are error
+    counts.}
+    \label{fig:errlen}
+  \end{subfigure}
+  \caption{Effect of the input limit. Panel (b) uses the deployed models and the
+  seed-42 256-token run.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{pr_curves}
+    \caption{Precision-recall curves on test (axes start at 85\%).}
+    \label{fig:pr}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{operating_points}
+    \caption{Test recall at a false-positive budget fixed on validation.}
+    \label{fig:operating}
+  \end{subfigure}
+  \caption{Threshold-free and fixed-budget views of the three deployed models.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth]{cost_vs_f1}
+  \caption{Test F1 against training time (left) and per-email inference time
+  (right), both on log scales. The two panels share the F1 axis.
+  Both are measured on the same machine.}
+  \label{fig:cost}
+\end{figure}
+
+\begin{table}[H]
+  \caption{Test emails by the exact set of deployed models that misclassify them.}
+  \label{tab:overlap-errors}
+  \centering
+  \small
+  \begin{tabular}{lrrr}
+    \toprule
+    Wrong models & False negatives & False positives & Total \\
+    \midrule
+    All three              & 3  & 11 & 14 \\
+    LR + SVM               & 10 & 6  & 16 \\
+    DistilBERT-128 only    & 16 & 19 & 35 \\
+    LR only                & 6  & 1  & 7  \\
+    SVM only               & 1  & 3  & 4  \\
+    LR + DistilBERT-128    & 0  & 3  & 3  \\
+    SVM + DistilBERT-128   & 0  & 1  & 1  \\
+    \midrule
+    Total                  & 36 & 44 & 80 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

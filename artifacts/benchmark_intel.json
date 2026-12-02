@@ -1,0 +1,57 @@
+{
+  "measured_at": "2026-12-02T15:11:10+08:00",
+  "device": "CPU",
+  "hardware": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "processor": "x86_64",
+  "batch_size": 32,
+  "repeats": 3,
+  "threads": 6,
+  "warmup_batches": 1,
+  "sample_count": 2466,
+  "timing": "Raw email text to class prediction; includes TF-IDF or tokenization, excludes model loading",
+  "distilbert_256_weights": ".cache/exp/cost-intel/transformer-run/best-model",
+  "versions": {
+    "python": "3.12.3",
+    "torch": "2.6.0+cpu"
+  },
+  "models": {
+    "Logistic Regression": {
+      "load_ms": 856.8239329979406,
+      "runs_ms_per_email": [
+        0.1697618600979475,
+        0.17084838605066838,
+        0.1719938925385903
+      ],
+      "median_ms_per_email": 0.17084838605066838
+    },
+    "Linear SVM": {
+      "load_ms": 860.1207690007868,
+      "runs_ms_per_email": [
+        0.1724747242506328,
+        0.1713738029190401,
+        0.1715708592856577
+      ],
+      "median_ms_per_email": 0.1715708592856577
+    },
+    "DistilBERT-128": {
+      "load_ms": 299.0798310020182,
+      "runs_ms_per_email": [
+        16.44725285644731,
+        16.424113654500722,
+        16.435376625304933
+      ],
+      "median_ms_per_email": 16.435376625304933,
+      "validation_f1": 0.9725953788285868
+    },
+    "DistilBERT-256": {
+      "load_ms": 21.91605699772481,
+      "runs_ms_per_email": [
+        34.69194815450122,
+        34.743655491484695,
+        34.72455570154155
+      ],
+      "median_ms_per_email": 34.72455570154155,
+      "validation_f1": 0.9818376068376068
+    }
+  }
+}

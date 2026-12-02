@@ -1,8 +1,13 @@
 # PhishGuard 运行说明
 
+项目资料见 [Proposal](docs/proposal/COMP7607_Phishing_Email_Project_Proposal.pdf)、[贡献清单](docs/report/contribution_list.md)、[演示截图](docs/demo/) 和 [演示录屏](docs/demo/record.mp4)（约 5 分钟，Git LFS）。
+实验文档包括 [数据审计](docs/experiments/DATA_AUDIT.md)、[错例分析](docs/experiments/ERROR_ANALYSIS.md)、[全部误判人工复查](docs/experiments/MANUAL_REVIEW.md)、[TF-IDF 特征对照](docs/experiments/FEATURE_ANALYSIS.md)、[输入长度消融](docs/experiments/LENGTH_ABLATION.md)、[训练与调参成本](docs/experiments/TRAINING_COST.md) 及 [校准与工作点](docs/experiments/OPERATING_POINTS.md)。英文最终报告的 LaTeX 源文件在 [docs/report/latex](docs/report/latex/)；从干净 clone 复现的完整步骤见 [REPRODUCE.md](docs/REPRODUCE.md)。
+
 ## 1. 打开项目文件夹
 
-打开 `phishguard` 文件夹，确认能看到 `app.py` 和 `启动界面.bat`。
+打开项目文件夹，确认能看到 `app.py` 和 `启动界面.bat`。
+
+数据、模型和预测文件用 Git LFS 存储。新 clone 前先执行 `git lfs install`；如果 `artifacts/svm.joblib` 只有约 130 字节，说明拿到的是指针文件，请在项目文件夹中执行 `git lfs pull`。
 
 本机已配置好环境，可直接进行第 2 步。如果是首次在其他电脑运行，请先安装 Python 3.12，在项目文件夹中打开终端，执行：
 
@@ -108,7 +113,7 @@ HF_HOME="$PWD/.cache/huggingface" .venv/bin/python -I -m streamlit run app.py \
   --extra-run .cache/exp/seed-43 .cache/exp/seed-44
 ```
 
-  完整的实验记录、每个种子的结果与讨论见 [`LENGTH_ABLATION.md`](LENGTH_ABLATION.md)。脚本写入 `artifacts/length_ablation.json`、`artifacts/length_ablation_run.json`、`artifacts/transformer-run/history-*.json` 与 `artifacts/length_<长度>_test_predictions.csv`；“实验看板”的输入长度消融区域会显示 128 与 256 两行，有多个种子时再显示均值与标准差。
+  完整的实验记录、每个种子的结果与讨论见 [输入长度消融](docs/experiments/LENGTH_ABLATION.md)。脚本写入 `artifacts/length_ablation.json`、`artifacts/length_ablation_run.json`、`artifacts/transformer-run/history-*.json` 与 `artifacts/length_<长度>_test_predictions.csv`；“实验看板”的输入长度消融区域会显示 128 与 256 两行，有多个种子时再显示均值与标准差。
 
 ## 9. 实验看板的统计不确定性
 
@@ -135,11 +140,11 @@ SVM 与 LR 的 `decision_function` 是间隔值，不是概率。`calibration.py
 
 ## 12. 演示前验收清单
 
-自动化部分：`pytest tests -q`（9 个用例）与 `python verify.py`（三个页面 + 三模型推理）。下列手工项建议在演示前过一遍，全部在浏览器里完成：
+自动化部分：`pytest tests -q`（9 个用例）、`python verify.py`（三个页面 + 三模型推理）与 `python demo_check.py`（用无头 Chrome 检查下面全部各项）。下列各项已于 2026-12-02 在浏览器中逐项核对通过（`demo_check.py` 也会自动检查同样的内容）；演示前换机器时建议再过一遍：
 
-- [ ] 邮件检测：点「填入可疑示例」→「开始分析」，出现「疑似钓鱼邮件」与响应耗时；切到 DistilBERT 再跑一次。
-- [ ] 边界：粘贴超过 200,000 字符的文本 → 提示「邮件过长」；粘贴纯中文 → 出现英文适用范围的警告，但仍给出预测；清空输入 → 按钮变灰。
-- [ ] 批量检测：上传含 `body` 列的 CSV，选择正文列 →「批量分析」→ 结果表出现，且「下载预测结果 CSV」下载的文件包含原列 + `prediction` 列。
-- [ ] 批量边界：上传 2,400 行 CSV → 提示「共 2000 行」；上传只有表头没有数据行的 CSV → 提示「CSV 中没有数据行」。
-- [ ] 实验看板：四块区域都在（模型表现 / 统计不确定性 / TF-IDF 特征对照 / 统一推理效率 / 输入长度消融），其中消融区显示 128 与 256 两行、多种子均值与测试集均值。
-- [ ] 错误案例：筛选「三模型均错」得到 14 条，展开样本能看到纯文本内容。
+- [x] 邮件检测：点「填入可疑示例」→「开始分析」，出现「疑似钓鱼邮件」与响应耗时；切到 DistilBERT 再跑一次。
+- [x] 边界：粘贴超过 200,000 字符的文本 → 提示「邮件过长」；粘贴纯中文 → 出现英文适用范围的警告，但仍给出预测；清空输入 → 按钮变灰。
+- [x] 批量检测：上传含 `body` 列的 CSV，选择正文列 →「批量分析」→ 结果表出现，且「下载预测结果 CSV」下载的文件包含原列 + `prediction` 列。
+- [x] 批量边界：上传 2,400 行 CSV → 提示「共 2000 行」；上传只有表头没有数据行的 CSV → 提示「CSV 中没有数据行」。
+- [x] 实验看板：六块区域都在（模型表现 / 统计不确定性 / 校准与工作点 / TF-IDF 特征对照 / 统一推理效率 / 输入长度消融），其中消融区显示 128 与 256 两行、多种子均值与测试集均值。
+- [x] 错误案例：筛选「三模型均错」得到 14 条，展开样本能看到纯文本内容。

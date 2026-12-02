@@ -1,0 +1,22 @@
+\begin{abstract}
+We compare TF-IDF features with logistic regression (LR) and a linear SVM against
+a fine-tuned DistilBERT for classifying English emails as phishing or safe. All
+models use one fixed split of 17,170 emails, grouped so that near duplicates
+never cross subsets. At the default 128-token input limit DistilBERT reaches a
+test phishing F1 of 97.06\%, significantly below the SVM's 98.05\%
+(McNemar $p=0.025$). A controlled ablation attributes most of this gap to input
+truncation. With 256 tokens, five seeds average
+97.85\% on test, every seed improves, and the gain falls almost entirely on emails
+longer than 256 tokens. The seed-42 256-token model ties with the SVM
+($p=0.88$), at about 680 times the SVM's training time and 200 times its
+inference time on the same CPU. A data audit and a manual review of all 80 test
+errors qualify these numbers. The ``phishing'' class is mostly generic spam: in
+a random sample only 3 of 50 emails are credential or advance-fee lures.
+Campaign-level overlap between training and test emails adds 0.7--1.0 F1 points
+to every model. The two model families fail on different emails. TF-IDF misses
+obfuscated and padded spam, which WordPiece subwords recover. The truncated
+transformer misses long spam that opens like a newsletter. A cascade that sends
+the 4\% least confident SVM decisions to DistilBERT, with the band chosen on
+validation, lowers the test error count from 34 to 27--28. We release the code,
+the audit sheets and an interactive Streamlit demonstration.
+\end{abstract}

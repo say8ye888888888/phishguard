@@ -1,0 +1,271 @@
+{
+  "reviewed_emails": 80,
+  "coverage": "every test email misclassified by at least one deployed model; the errors made only by the 256-token model are listed in only_256_errors",
+  "by_type": {
+    "false_positive": 44,
+    "false_negative": 36
+  },
+  "label_assessment": {
+    "agrees": 72,
+    "questionable": 5,
+    "no_visible_payload": 3
+  },
+  "label_assessment_by_type": {
+    "false_negative/agrees": 30,
+    "false_negative/no_visible_payload": 3,
+    "false_negative/questionable": 3,
+    "false_positive/agrees": 42,
+    "false_positive/questionable": 2
+  },
+  "by_category": [
+    {
+      "type": "false_negative",
+      "category": "newsletter_or_business_style_spam",
+      "emails": 9,
+      "lr_errors": 1,
+      "svm_errors": 1,
+      "distilbert_errors": 8,
+      "d256_errors": 1,
+      "all_three": 0,
+      "median_tokens": 1150.0
+    },
+    {
+      "type": "false_negative",
+      "category": "word_salad_padding",
+      "emails": 8,
+      "lr_errors": 7,
+      "svm_errors": 5,
+      "distilbert_errors": 2,
+      "d256_errors": 1,
+      "all_three": 2,
+      "median_tokens": 232.0
+    },
+    {
+      "type": "false_negative",
+      "category": "obfuscated_spelling_or_wording",
+      "emails": 7,
+      "lr_errors": 6,
+      "svm_errors": 4,
+      "distilbert_errors": 1,
+      "d256_errors": 0,
+      "all_three": 0,
+      "median_tokens": 257.0
+    },
+    {
+      "type": "false_negative",
+      "category": "adult_or_pharma_spam_missed",
+      "emails": 3,
+      "lr_errors": 1,
+      "svm_errors": 0,
+      "distilbert_errors": 2,
+      "d256_errors": 1,
+      "all_three": 0,
+      "median_tokens": 234.0
+    },
+    {
+      "type": "false_negative",
+      "category": "narrative_lead_in",
+      "emails": 3,
+      "lr_errors": 1,
+      "svm_errors": 1,
+      "distilbert_errors": 2,
+      "d256_errors": 1,
+      "all_three": 0,
+      "median_tokens": 787.0
+    },
+    {
+      "type": "false_negative",
+      "category": "short_spam",
+      "emails": 3,
+      "lr_errors": 2,
+      "svm_errors": 2,
+      "distilbert_errors": 2,
+      "d256_errors": 2,
+      "all_three": 1,
+      "median_tokens": 30.0
+    },
+    {
+      "type": "false_negative",
+      "category": "quoted_or_markup_format",
+      "emails": 2,
+      "lr_errors": 1,
+      "svm_errors": 1,
+      "distilbert_errors": 1,
+      "d256_errors": 1,
+      "all_three": 0,
+      "median_tokens": 909.0
+    },
+    {
+      "type": "false_negative",
+      "category": "non_english",
+      "emails": 1,
+      "lr_errors": 0,
+      "svm_errors": 0,
+      "distilbert_errors": 1,
+      "d256_errors": 0,
+      "all_three": 0,
+      "median_tokens": 697.0
+    },
+    {
+      "type": "false_positive",
+      "category": "short_message",
+      "emails": 12,
+      "lr_errors": 9,
+      "svm_errors": 10,
+      "distilbert_errors": 7,
+      "d256_errors": 4,
+      "all_three": 5,
+      "median_tokens": 21.0
+    },
+    {
+      "type": "false_positive",
+      "category": "commercial_like_announcement",
+      "emails": 6,
+      "lr_errors": 1,
+      "svm_errors": 1,
+      "distilbert_errors": 5,
+      "d256_errors": 3,
+      "all_three": 0,
+      "median_tokens": 245.0
+    },
+    {
+      "type": "false_positive",
+      "category": "forwarded_news_or_joke",
+      "emails": 6,
+      "lr_errors": 3,
+      "svm_errors": 2,
+      "distilbert_errors": 4,
+      "d256_errors": 2,
+      "all_three": 1,
+      "median_tokens": 360.0
+    },
+    {
+      "type": "false_positive",
+      "category": "account_or_transaction_notice",
+      "emails": 5,
+      "lr_errors": 3,
+      "svm_errors": 1,
+      "distilbert_errors": 4,
+      "d256_errors": 2,
+      "all_three": 0,
+      "median_tokens": 376.0
+    },
+    {
+      "type": "false_positive",
+      "category": "non_english",
+      "emails": 5,
+      "lr_errors": 3,
+      "svm_errors": 3,
+      "distilbert_errors": 5,
+      "d256_errors": 4,
+      "all_three": 3,
+      "median_tokens": 618.0
+    },
+    {
+      "type": "false_positive",
+      "category": "business_terse_or_numeric",
+      "emails": 4,
+      "lr_errors": 0,
+      "svm_errors": 1,
+      "distilbert_errors": 4,
+      "d256_errors": 3,
+      "all_three": 0,
+      "median_tokens": 307.0
+    },
+    {
+      "type": "false_positive",
+      "category": "newsletter",
+      "emails": 3,
+      "lr_errors": 1,
+      "svm_errors": 1,
+      "distilbert_errors": 3,
+      "d256_errors": 3,
+      "all_three": 1,
+      "median_tokens": 1044.0
+    },
+    {
+      "type": "false_positive",
+      "category": "quoted_or_markup_format",
+      "emails": 3,
+      "lr_errors": 1,
+      "svm_errors": 2,
+      "distilbert_errors": 2,
+      "d256_errors": 2,
+      "all_three": 1,
+      "median_tokens": 4878.0
+    }
+  ],
+  "scope_by_type": {
+    "false_negative/DistilBERT only": 16,
+    "false_negative/LR + SVM": 10,
+    "false_negative/all three": 3,
+    "false_negative/other": 7,
+    "false_positive/DistilBERT only": 19,
+    "false_positive/LR + SVM": 6,
+    "false_positive/all three": 11,
+    "false_positive/other": 8
+  },
+  "distilbert_128_vs_256": [
+    {
+      "bucket": "<= 128 tokens",
+      "distilbert_128_errors": 15,
+      "fixed_by_256": 4,
+      "still_wrong_256": 11
+    },
+    {
+      "bucket": "129-256 tokens",
+      "distilbert_128_errors": 6,
+      "fixed_by_256": 3,
+      "still_wrong_256": 3
+    },
+    {
+      "bucket": "> 256 tokens",
+      "distilbert_128_errors": 32,
+      "fixed_by_256": 16,
+      "still_wrong_256": 16
+    }
+  ],
+  "fixed_by_256_categories": {
+    "adult_or_pharma_spam_missed": 1,
+    "obfuscated_spelling_or_wording": 1,
+    "newsletter_or_business_style_spam": 7,
+    "non_english": 2,
+    "narrative_lead_in": 1,
+    "word_salad_padding": 1,
+    "short_message": 3,
+    "commercial_like_announcement": 2,
+    "business_terse_or_numeric": 1,
+    "forwarded_news_or_joke": 2,
+    "account_or_transaction_notice": 2
+  },
+  "persistent_256_categories": {
+    "short_spam": 2,
+    "newsletter_or_business_style_spam": 1,
+    "narrative_lead_in": 1,
+    "quoted_or_markup_format": 3,
+    "adult_or_pharma_spam_missed": 1,
+    "word_salad_padding": 1,
+    "account_or_transaction_notice": 2,
+    "commercial_like_announcement": 3,
+    "non_english": 4,
+    "business_terse_or_numeric": 3,
+    "forwarded_news_or_joke": 2,
+    "newsletter": 3,
+    "short_message": 4
+  },
+  "only_256_errors": [
+    {
+      "id": "63a57be30b4c608a",
+      "label": 0
+    },
+    {
+      "id": "b78c06bd93ee3d9a",
+      "label": 1
+    },
+    {
+      "id": "d8b76d4cbbed1995",
+      "label": 1
+    }
+  ],
+  "d256_errors_total": 33
+}

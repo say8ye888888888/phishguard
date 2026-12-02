@@ -1,0 +1,40 @@
+\section{Team contributions}
+\label{app:contributions}
+
+Each member led one workstream, as planned in the project proposal.
+
+\begin{itemize}
+  \item \textbf{Bai Ye} (3036790132) produced the video presentation and the
+        demonstration materials. This included summarising the motivation,
+        method and results, checking the conclusions against the proposal,
+        preparing the walkthrough of the experiment dashboard and the error
+        analysis, recording the email-detection workflow in the demo, and
+        editing the animation, AI voice-over, subtitles and screen recordings into
+        the final video.
+  \item \textbf{Hu Jiahui} (3036791344) led the experimental design and the
+        Transformer experiments: DistilBERT fine-tuning, checkpoint selection
+        and the truncation analysis. Hu Jiahui ran the 128- vs 256-token ablation over
+        five seeds with all other settings fixed and every configuration scored
+        on test (Section~\ref{sec:ablation}), which showed that most of the gap
+        to the linear SVM comes from input length. The workstream also added the
+        reproducible training path (\texttt{-{}-no-deploy}), the seed-aggregation
+        tooling and the experiment documentation.
+  \item \textbf{Fu Hongbi} (3036790120) worked out the design and technical
+        plan of the whole system and implemented the first version of the code
+        base. This work also covered training the models, tuning their
+        hyperparameters and validating them over several iterations to lower
+        the error rates.
+  \item \textbf{Xu Qianqian} (3036837100) built the reproducible end-to-end CPU
+        inference benchmark for the three models and added it to the
+        dashboard. Xu Qianqian also computed the cross-model error statistics on the test
+        split and compared unigram with unigram+bigram TF-IDF on validation
+        (Table~\ref{tab:ngram}). Both analyses are documented and covered by
+        verification checks.
+  \item \textbf{Hu Yaozhong} (3036791722) carried out the data audit
+        (Section~\ref{sec:audit}), the manual review of all 80 test errors
+        (Section~\ref{sec:errors}) and the same-machine training and inference
+        cost accounting (Section~\ref{sec:cost}), including the
+        validation-tuned cascade. This workstream also produced this report and
+        its figures, documented reproduction from a clean clone with Git LFS, and added a
+        browser-driven check of the demonstration.
+\end{itemize}

@@ -1,0 +1,64 @@
+\section{Training and inference cost}
+\label{sec:cost}
+
+\paragraph{Protocol.}
+All times in Table~\ref{tab:cost} come from one Intel Core i5-14600KF CPU
+limited to 6 threads, with no GPU. The linear models use float64
+(scikit-learn~1.4.2) and DistilBERT uses fp32 (PyTorch~2.6.0). For the linear models
+we time three stages for every $C$, as the median of three repeats: TF-IDF
+\texttt{fit\_transform} on the training emails, the classifier fit, and
+validation scoring. The final-model cost is vectorisation plus fit for the
+selected $C$. The search cost sums all three stages over the grid, because the
+training pipeline refits the vectoriser for every $C$. Each refit reproduces the
+saved validation F1 values and model scores exactly, so these timings describe the
+deployed models. For DistilBERT we report \texttt{Trainer.train()} wall time,
+which includes the two per-epoch validation passes and checkpoint saving.
+DistilBERT has no hyperparameter search, and its selection cost is the
+checkpoint choice over two epochs. Inference is timed on the 2,466 test emails
+from raw text to label, including TF-IDF or tokenisation, at batch 32, after one
+warm-up batch, as the median of three passes, excluding model loading. Each pass
+must reproduce the saved test predictions. The 256-token model is the seed-42
+rerun from the training-cost measurement.
+
+\begin{table}[t]
+  \caption{Cost of each configuration, all measured on one machine (i5-14600KF,
+  6 threads). Inference is end-to-end per email at batch 32.}
+  \label{tab:cost}
+  \centering
+  \small
+  \begin{tabular}{lrrrrr}
+    \toprule
+    & \multicolumn{2}{c}{Training (s)} & & & \\
+    \cmidrule(lr){2-3}
+    Model & Final model & Incl.\ selection & Inference (ms) & Size (MB) & Test F1 \\
+    \midrule
+    LR ($C=2$)          & 4.6 & 15.2 & 0.17 & 22.1 & 97.77 \\
+    Linear SVM ($C=1$)  & 4.4 & 14.5 & 0.17 & 22.1 & 98.05 \\
+    DistilBERT-128      & \dbTrainOneTwoEight & \dbTrainOneTwoEight & 16.4 & 267.8 & 97.06 \\
+    DistilBERT-256      & \dbTrainTwoFiveSix & \dbTrainTwoFiveSix & 34.7 & 267.8 & 98.17 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{RQ2: what the accuracy costs.}
+TF-IDF vectorisation takes about 4.3 of the 4.4--4.6 seconds per linear fit. The
+classifier fit takes 0.1--0.4 seconds, so searching three values of $C$ costs
+about 3.3 times one final fit. DistilBERT-128 trains in \dbTrainOneTwoEight{}
+seconds on the same CPU, of which \dbEvalOneTwoEight{} seconds are validation.
+That is about 310 times the SVM's final-model cost. The 256-token model takes
+\dbTrainTwoFiveSix{} seconds, \dbRatio{} times the 128-token run. The five-seed
+ablation run on an Apple M5 Pro in bf16 shows the same ratio (431 vs 218 seconds
+on average, $2.0\times$). At inference the SVM labels an email in 0.17 ms and
+DistilBERT-128 in 16.4 ms, about a hundredfold difference. Doubling the input
+to 256 tokens doubles the inference time to 34.7 ms, about 200 times the SVM.
+The model files are 22 MB against 268 MB.
+
+Figure~\ref{fig:cost} in Appendix~\ref{app:figures} plots the trade-off. On this
+dataset the SVM matches the best transformer configuration for about 1/680 of
+its training time and 1/200 of its inference time. The transformer has higher
+recall at a very strict false-positive budget (Section~\ref{sec:results}) and
+handles obfuscated words better (Section~\ref{sec:errors}), but neither shows up
+in F1 at the default threshold.
+
+Earlier runs on two other machines give different absolute times but the same
+ratios. They are kept in \texttt{training\_cost.json} and \texttt{benchmark.json}.
