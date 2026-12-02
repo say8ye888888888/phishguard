@@ -1,5 +1,8 @@
 # PhishGuard 运行说明
 
+项目资料见 [Proposal](docs/proposal/COMP7607_Phishing_Email_Project_Proposal.pdf)、[贡献清单](docs/report/contribution_list.md) 和 [演示截图](docs/demo/)。
+实验文档包括 [错例分析](docs/experiments/ERROR_ANALYSIS.md)、[TF-IDF 特征对照](docs/experiments/FEATURE_ANALYSIS.md)、[输入长度消融](docs/experiments/LENGTH_ABLATION.md) 及 [校准与工作点](docs/experiments/OPERATING_POINTS.md)。
+
 ## 1. 打开项目文件夹
 
 打开 `phishguard` 文件夹，确认能看到 `app.py` 和 `启动界面.bat`。
@@ -108,7 +111,7 @@ HF_HOME="$PWD/.cache/huggingface" .venv/bin/python -I -m streamlit run app.py \
   --extra-run .cache/exp/seed-43 .cache/exp/seed-44
 ```
 
-  完整的实验记录、每个种子的结果与讨论见 [`LENGTH_ABLATION.md`](LENGTH_ABLATION.md)。脚本写入 `artifacts/length_ablation.json`、`artifacts/length_ablation_run.json`、`artifacts/transformer-run/history-*.json` 与 `artifacts/length_<长度>_test_predictions.csv`；“实验看板”的输入长度消融区域会显示 128 与 256 两行，有多个种子时再显示均值与标准差。
+  完整的实验记录、每个种子的结果与讨论见 [输入长度消融](docs/experiments/LENGTH_ABLATION.md)。脚本写入 `artifacts/length_ablation.json`、`artifacts/length_ablation_run.json`、`artifacts/transformer-run/history-*.json` 与 `artifacts/length_<长度>_test_predictions.csv`；“实验看板”的输入长度消融区域会显示 128 与 256 两行，有多个种子时再显示均值与标准差。
 
 ## 9. 实验看板的统计不确定性
 
