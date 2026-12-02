@@ -16,7 +16,7 @@ The rule-based features in `error_analysis.py` can overlap. For example, 1,777 o
 
 ## Four-example manual review
 
-For a reproducible small review, the first email in `predictions.csv` was selected from each of four groups: all-model false positives, all-model false negatives, DistilBERT-only false positives, and DistilBERT-only false negatives. This is a 4-of-80 sample, not a complete manual audit.
+For a reproducible small review, the first email in `predictions.csv` was selected from each of four groups: all-model false positives, all-model false negatives, DistilBERT-only false positives, and DistilBERT-only false negatives. This is a 4-of-80 sample, not a complete manual audit. The complete review of all 80 errors is in [MANUAL_REVIEW.md](MANUAL_REVIEW.md).
 
 | Sample ID | Saved label / wrong models | Text observation |
 | --- | --- | --- |

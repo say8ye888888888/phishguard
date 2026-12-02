@@ -1,0 +1,295 @@
+{
+  "linear_environment": {
+    "cpu": "Intel(R) Core(TM) i5-14600KF",
+    "logical_cpus": 20,
+    "os": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "scikit-learn": "1.4.2",
+    "thread_limit": 6,
+    "repeats": 3,
+    "precision": "float64 (scikit-learn default)",
+    "measured_at": "2026-12-02T13:18:16+08:00"
+  },
+  "linear": {
+    "lr": {
+      "name": "Logistic Regression",
+      "selected_C": 2,
+      "saved_selected_C": 2,
+      "grid": [
+        {
+          "C": 0.5,
+          "validation_f1": 0.9608695652173913,
+          "matches_saved_f1": true,
+          "median_seconds": {
+            "vectorize": 4.305774902000849,
+            "fit": 0.2621224640006403,
+            "validate": 0.4225956499994936
+          },
+          "runs": [
+            {
+              "vectorize": 4.236637140000312,
+              "fit": 0.2621224640006403,
+              "validate": 0.3999667579992092,
+              "validation_f1": 0.9608695652173913
+            },
+            {
+              "vectorize": 4.305774902000849,
+              "fit": 0.2568433960004768,
+              "validate": 0.42539270099950954,
+              "validation_f1": 0.9608695652173913
+            },
+            {
+              "vectorize": 4.343815905000156,
+              "fit": 0.2642072819999157,
+              "validate": 0.4225956499994936,
+              "validation_f1": 0.9608695652173913
+            }
+          ]
+        },
+        {
+          "C": 1,
+          "validation_f1": 0.9681597409606044,
+          "matches_saved_f1": true,
+          "median_seconds": {
+            "vectorize": 4.382294758999706,
+            "fit": 0.36867734500083316,
+            "validate": 0.4206970179984637
+          },
+          "runs": [
+            {
+              "vectorize": 4.382294758999706,
+              "fit": 0.36867734500083316,
+              "validate": 0.4232085929997993,
+              "validation_f1": 0.9681597409606044
+            },
+            {
+              "vectorize": 4.30372333699961,
+              "fit": 0.36767344800136925,
+              "validate": 0.4206970179984637,
+              "validation_f1": 0.9681597409606044
+            },
+            {
+              "vectorize": 4.477953157000229,
+              "fit": 0.3712302979984088,
+              "validate": 0.40835658500145655,
+              "validation_f1": 0.9681597409606044
+            }
+          ]
+        },
+        {
+          "C": 2,
+          "validation_f1": 0.9698600645855759,
+          "matches_saved_f1": true,
+          "median_seconds": {
+            "vectorize": 4.325759498999105,
+            "fit": 0.2846165410010144,
+            "validate": 0.42353107200142404
+          },
+          "runs": [
+            {
+              "vectorize": 4.309071146999486,
+              "fit": 0.2846165410010144,
+              "validate": 0.4361479799990775,
+              "validation_f1": 0.9698600645855759
+            },
+            {
+              "vectorize": 4.344993831000465,
+              "fit": 0.29332136000084574,
+              "validate": 0.41814796299877344,
+              "validation_f1": 0.9698600645855759
+            },
+            {
+              "vectorize": 4.325759498999105,
+              "fit": 0.28175445799934096,
+              "validate": 0.42353107200142404,
+              "validation_f1": 0.9698600645855759
+            }
+          ]
+        }
+      ],
+      "final_model_seconds": 4.610376040000119,
+      "search_seconds": 15.196069250001528,
+      "search_over_final": 3.296058524979046,
+      "max_abs_score_diff_vs_saved_model": 2.198108361994855e-11,
+      "saved_tuning_seconds_other_machine": 29.74835560000065,
+      "saved_hardware": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD"
+    },
+    "svm": {
+      "name": "Linear SVM",
+      "selected_C": 1,
+      "saved_selected_C": 1,
+      "grid": [
+        {
+          "C": 0.5,
+          "validation_f1": 0.9780865847140566,
+          "matches_saved_f1": true,
+          "median_seconds": {
+            "vectorize": 4.3138843859997,
+            "fit": 0.08355733700045676,
+            "validate": 0.42307022900058655
+          },
+          "runs": [
+            {
+              "vectorize": 4.3138843859997,
+              "fit": 0.08355733700045676,
+              "validate": 0.41728153099938936,
+              "validation_f1": 0.9780865847140566
+            },
+            {
+              "vectorize": 4.306794900001478,
+              "fit": 0.08352482199916267,
+              "validate": 0.42307022900058655,
+              "validation_f1": 0.9780865847140566
+            },
+            {
+              "vectorize": 4.39596858799996,
+              "fit": 0.08489029200063669,
+              "validate": 0.4283374210008333,
+              "validation_f1": 0.9780865847140566
+            }
+          ]
+        },
+        {
+          "C": 1,
+          "validation_f1": 0.9792,
+          "matches_saved_f1": true,
+          "median_seconds": {
+            "vectorize": 4.317752719000055,
+            "fit": 0.09683277700059989,
+            "validate": 0.4159320509988902
+          },
+          "runs": [
+            {
+              "vectorize": 4.2650090799998,
+              "fit": 0.09683277700059989,
+              "validate": 0.4090389190005226,
+              "validation_f1": 0.9792
+            },
+            {
+              "vectorize": 4.317752719000055,
+              "fit": 0.09532123900135048,
+              "validate": 0.4159320509988902,
+              "validation_f1": 0.9792
+            },
+            {
+              "vectorize": 4.343722756999341,
+              "fit": 0.09791543800020008,
+              "validate": 0.42532823299916345,
+              "validation_f1": 0.9792
+            }
+          ]
+        },
+        {
+          "C": 2,
+          "validation_f1": 0.9791777896422851,
+          "matches_saved_f1": true,
+          "median_seconds": {
+            "vectorize": 4.286639277999711,
+            "fit": 0.12982446900059585,
+            "validate": 0.41483940100079053
+          },
+          "runs": [
+            {
+              "vectorize": 4.33318462400166,
+              "fit": 0.11857734299883305,
+              "validate": 0.42457957999977225,
+              "validation_f1": 0.9791777896422851
+            },
+            {
+              "vectorize": 4.286639277999711,
+              "fit": 0.13062498399995093,
+              "validate": 0.41075103000002855,
+              "validation_f1": 0.9791777896422851
+            },
+            {
+              "vectorize": 4.281888503999653,
+              "fit": 0.12982446900059585,
+              "validate": 0.41483940100079053,
+              "validation_f1": 0.9791777896422851
+            }
+          ]
+        }
+      ],
+      "final_model_seconds": 4.4145854960006545,
+      "search_seconds": 14.482332647001385,
+      "search_over_final": 3.2805645422705023,
+      "max_abs_score_diff_vs_saved_model": 0.0,
+      "saved_tuning_seconds_other_machine": 30.798944900001516,
+      "saved_hardware": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD"
+    }
+  },
+  "transformer_runs": [
+    {
+      "directory": "/home/hyz/code/hku-courses/comp7607-nlp-proj/.cache/exp/cost-intel",
+      "seed": 42,
+      "epochs": 2,
+      "batch_size": 32,
+      "threads": 6,
+      "precision": "fp32",
+      "torch": "2.6.0+cpu",
+      "hardware": "x86_64",
+      "rows": [
+        {
+          "max_length": 128,
+          "training_seconds_total": 1366.974255610001,
+          "trainer_train_runtime": 1366.8757,
+          "per_epoch_validation_seconds": [
+            36.211,
+            36.4952
+          ],
+          "training_seconds_excluding_validation": 1294.1695,
+          "steps": 768,
+          "validation_f1": 0.9736983360171766,
+          "test_f1": 0.9700332963374029,
+          "validation_truncated_fraction": 0.7211972119721197
+        },
+        {
+          "max_length": 256,
+          "training_seconds_total": 3018.2588150110023,
+          "trainer_train_runtime": 3018.1288,
+          "per_epoch_validation_seconds": [
+            79.9461,
+            77.9051
+          ],
+          "training_seconds_excluding_validation": 2860.2776,
+          "steps": 768,
+          "validation_f1": 0.9818376068376068,
+          "test_f1": 0.9811320754716981,
+          "validation_truncated_fraction": 0.4932349323493235
+        }
+      ]
+    }
+  ],
+  "transformer_recorded": {
+    "deployed_128_run": {
+      "training_seconds": 1801.133219999996,
+      "hardware": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD",
+      "threads": 6,
+      "epochs": 2,
+      "note": "Trainer.train() wall time of the shipped model; includes per-epoch validation and checkpoint saving"
+    },
+    "length_ablation_seconds": {
+      "hardware": "Apple M5 Pro, CPU, bf16, 6 threads",
+      "128": [
+        207,
+        241,
+        230,
+        210,
+        203
+      ],
+      "256": [
+        469,
+        419,
+        457,
+        406,
+        406
+      ],
+      "total_seconds": 3248
+    }
+  },
+  "notes": [
+    "Linear final-model time = TF-IDF fit_transform + classifier fit for the selected C; search time adds the other two C values and validation scoring for all three.",
+    "DistilBERT training_seconds_total is Trainer.train() wall time and includes per-epoch validation and checkpoint saving; training_seconds_excluding_validation subtracts the logged eval_runtime values but still includes checkpoint saving.",
+    "DistilBERT has no hyperparameter search in this project; its extra cost is checkpoint selection over two epochs and the optional length ablation."
+  ]
+}
