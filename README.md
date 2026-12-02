@@ -1,6 +1,6 @@
 # PhishGuard 运行说明
 
-项目资料见 [Proposal](docs/proposal/COMP7607_Phishing_Email_Project_Proposal.pdf)、[贡献清单](docs/report/contribution_list.md) 和 [演示截图](docs/demo/)。
+项目资料见 [Proposal](docs/proposal/COMP7607_Phishing_Email_Project_Proposal.pdf)、[贡献清单](docs/report/contribution_list.md)、[演示截图](docs/demo/) 和 [演示录屏](docs/demo/record.mp4)（约 5 分钟，Git LFS）。
 实验文档包括 [数据审计](docs/experiments/DATA_AUDIT.md)、[错例分析](docs/experiments/ERROR_ANALYSIS.md)、[全部误判人工复查](docs/experiments/MANUAL_REVIEW.md)、[TF-IDF 特征对照](docs/experiments/FEATURE_ANALYSIS.md)、[输入长度消融](docs/experiments/LENGTH_ABLATION.md)、[训练与调参成本](docs/experiments/TRAINING_COST.md) 及 [校准与工作点](docs/experiments/OPERATING_POINTS.md)。英文最终报告的 LaTeX 源文件在 [docs/report/latex](docs/report/latex/)；从干净 clone 复现的完整步骤见 [REPRODUCE.md](docs/REPRODUCE.md)。
 
 ## 1. 打开项目文件夹
