@@ -34,7 +34,7 @@ The repository stores data, split, models and predictions with Git LFS. After
 regenerated without retraining. The test split is fixed in
 \texttt{artifacts/split.csv} (SHA-256 prefix \texttt{90b3d418}).
 
-\begin{table}[h]
+\begin{table}[H]
   \caption{Scripts behind each part of the report. All read saved artifacts and
   write a JSON file under \texttt{artifacts/}.}
   \label{tab:scripts}
@@ -47,7 +47,7 @@ regenerated without retraining. The test split is fixed in
     Report part & Script & Output \\
     \midrule
     Split, LR/SVM training (\S\ref{sec:data}, \S\ref{sec:method}) & \texttt{train.py} & \texttt{results.json}, \texttt{predictions.csv} \\
-    DistilBERT, length ablation (\S\ref{sec:ablation}) & \texttt{train\_transformer.py --no-deploy} & \texttt{length\_ablation*.json} \\
+    DistilBERT, length ablation (\S\ref{sec:ablation}) & \texttt{train\_transformer.py -{}-no-deploy} & \texttt{length\_ablation*.json} \\
     Data audit (\S\ref{sec:audit}) & \texttt{data\_audit.py} & \texttt{data\_audit.json} \\
     Calibration (\S\ref{sec:results}) & \texttt{calibration.py} & \texttt{calibration.json} \\
     Inference benchmark (\S\ref{sec:cost}) & \texttt{inference\_cost.py} & \texttt{benchmark\_intel.json} \\
@@ -72,7 +72,7 @@ instructions, including Git LFS setup and demo checks, are in
 Only \texttt{ngram\_range} changes between the two settings below. $C$ stays at
 the value chosen for the main models, and the comparison uses validation only.
 
-\begin{table}[h]
+\begin{table}[H]
   \caption{Validation phishing F1 (\%) for unigram-only and unigram+bigram TF-IDF.}
   \label{tab:ngram}
   \centering
@@ -87,7 +87,7 @@ the value chosen for the main models, and the comparison uses validation only.
   \end{tabular}
 \end{table}
 
-\begin{table}[h]
+\begin{table}[H]
   \caption{Largest linear SVM coefficients (uni+bigram model). Positive weights
   favour phishing. Weights are not probabilities or causal explanations.}
   \label{tab:terms}
@@ -113,10 +113,53 @@ Several high-weight terms are corpus artefacts rather than content: years
 (\emph{2004}, \emph{2005} for spam and \emph{2002} for ham) and personal names
 from the Enron mailbox (\emph{vince}, \emph{louise}).
 
-\section{Additional figures}
+\section{Demonstration system}
+\label{sec:system}
+
+The models are served in a local Streamlit application with three pages
+(Figure~\ref{fig:demo}).
+\begin{itemize}
+  \item \textbf{Email detection.} A user pastes one email or uploads a CSV of up
+        to 2,000 rows, picks a model (the validation-selected SVM by default) and
+        gets a label, a score and the response time. Batch results download as
+        the original CSV plus a \texttt{prediction} column. Inputs over 200,000
+        characters are rejected, and input without Latin letters triggers a
+        warning that the models were trained on English. Rule-based text hints
+        (links, urgency words, account words) are shown separately and labelled
+        as reading aids, not explanations of the prediction. Links are never
+        fetched.
+  \item \textbf{Experiment dashboard.} Test metrics and confusion matrices,
+        bootstrap intervals and McNemar tests, calibration and operating points,
+        the TF-IDF feature comparison, the inference benchmark and the length
+        ablation. Everything is read from saved artifacts without recomputation,
+        and most blocks can be downloaded as JSON.
+  \item \textbf{Error browser.} The 80 test errors can be filtered by error type
+        and by which models fail, and each is shown as plain text.
+\end{itemize}
+The page logic is checked end to end by \texttt{verify.py}, which drives all
+three pages with Streamlit's testing API and recomputes the saved metrics. Nine
+unit tests for the statistics and preprocessing run in continuous integration.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{demo_detect}
+    \caption{Landing view with headline metrics.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{demo_dashboard}
+    \caption{Dashboard with the DistilBERT model selected.}
+  \end{subfigure}
+  \caption{The Streamlit demonstration (the interface text is in Chinese).}
+  \label{fig:demo}
+\end{figure}
+
+\section{Additional figures and tables}
 \label{app:figures}
 
-\begin{figure}[h]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\linewidth]{token_lengths}
   \caption{Distribution of email length in DistilBERT tokens over all 17,170
@@ -125,7 +168,7 @@ from the Enron mailbox (\emph{vince}, \emph{louise}).
   \label{fig:lengths}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[H]
   \centering
   \begin{subfigure}[t]{0.49\linewidth}
     \centering
@@ -145,7 +188,7 @@ from the Enron mailbox (\emph{vince}, \emph{louise}).
   seed-42 256-token run.}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[H]
   \centering
   \begin{subfigure}[t]{0.49\linewidth}
     \centering
@@ -162,7 +205,7 @@ from the Enron mailbox (\emph{vince}, \emph{louise}).
   \caption{Threshold-free and fixed-budget views of the three deployed models.}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.62\linewidth]{cost_vs_f1}
   \caption{Test F1 against training time (left) and per-email inference time
@@ -171,7 +214,7 @@ from the Enron mailbox (\emph{vince}, \emph{louise}).
   \label{fig:cost}
 \end{figure}
 
-\begin{table}[h]
+\begin{table}[H]
   \caption{Test emails by the exact set of deployed models that misclassify them.}
   \label{tab:overlap-errors}
   \centering
@@ -192,46 +235,3 @@ from the Enron mailbox (\emph{vince}, \emph{louise}).
     \bottomrule
   \end{tabular}
 \end{table}
-
-\section{Demonstration system}
-\label{sec:system}
-
-The models are served in a local Streamlit application with three pages
-(Figure~\ref{fig:demo}).
-\begin{itemize}
-  \item \textbf{Email detection.} A user pastes one email or uploads a CSV of up
-        to 2,000 rows, picks a model (the validation-selected SVM by default) and
-        gets a label, a score and the response time. Batch results download as
-        the original CSV plus a \texttt{prediction} column. Inputs over 200,000
-        characters are rejected, and input without Latin letters triggers a
-        warning that the models were trained on English. Rule-based text hints
-        (links, urgency words, account words) are shown separately and labelled
-        as reading aids, not explanations of the prediction. Links are never
-        fetched.
-  \item \textbf{Experiment dashboard.} Test metrics and confusion matrices,
-        bootstrap intervals and McNemar tests, calibration and operating points,
-        the TF-IDF feature comparison, the inference benchmark and the length
-        ablation. Everything is read from saved artifacts, nothing is recomputed,
-        and every block can be downloaded as JSON.
-  \item \textbf{Error browser.} The 80 test errors can be filtered by error type
-        and by which models fail, and each is shown as plain text.
-\end{itemize}
-The page logic is checked end to end by \texttt{verify.py}, which drives all
-three pages with Streamlit's testing API and recomputes the saved metrics. Nine
-unit tests for the statistics and preprocessing run in continuous integration.
-
-\begin{figure}[t]
-  \centering
-  \begin{subfigure}[t]{0.49\linewidth}
-    \centering
-    \includegraphics[width=\linewidth]{demo_detect}
-    \caption{Landing view with headline metrics.}
-  \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.49\linewidth}
-    \centering
-    \includegraphics[width=\linewidth]{demo_dashboard}
-    \caption{Dashboard with the DistilBERT model selected.}
-  \end{subfigure}
-  \caption{The Streamlit demonstration (the interface text is in Chinese).}
-  \label{fig:demo}
-\end{figure}

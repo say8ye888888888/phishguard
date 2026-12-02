@@ -1,13 +1,6 @@
 \section{Discussion}
 \label{sec:discussion}
 
-\paragraph{What the representation buys.}
-For this task, lexical evidence is close to sufficient, and a linear model over
-80,000 TF-IDF features captures it at negligible cost. The pretrained encoder
-adds subword generalisation to unseen spellings but loses most of each email to
-its input window. Controlling for that window (Section~\ref{sec:ablation}) turns
-``the transformer loses'' into ``the two are level''.
-
 \paragraph{Complementary errors suggest a cascade.}
 The calibrated SVM decides every email except those whose probability falls
 inside a band $(t, 1-t)$, which go to DistilBERT. We chose $t$ on validation as
@@ -17,8 +10,8 @@ routes 5.1\% of validation emails. Applied once to test
 (Table~\ref{tab:cascade}), the band routes 4.2\% of emails and lowers the error
 count from 34 to 28 with DistilBERT-128 and to 27 with DistilBERT-256 (F1 from
 98.11\% to 98.45\% and 98.50\%). Bands picked on test do better for one
-256-token run but not for its rerun. Routing about 4\% of emails adds 0.7--1.5 ms per email on average, about 5\% of
-the cost of running DistilBERT on every email.
+256-token run but not for its rerun. Routing about 4\% of emails adds 0.7--1.5 ms
+per email on average, about 5\% of the cost of running DistilBERT on every email.
 
 \begin{table}[t]
   \caption{Cascade with the band chosen on validation ($t=0.10$). The calibrated
@@ -41,8 +34,8 @@ the cost of running DistilBERT on every email.
 \paragraph{Relation to large language models.}
 Instruction-tuned LLMs can classify email zero-shot and explain their decisions in
 natural language, and they can also write fluent phishing
-emails~\citep{heiding2024devising}. Three findings from our audit apply to them
-as well. First, a test set dominated by older commercial spam, with campaign
+emails~\citep{heiding2024devising}. Three of our results apply to them as well.
+First, a test set dominated by older commercial spam, with campaign
 overlap and source artefacts, rewards memorising vocabulary, and an LLM evaluated
 on it would score well for the same reason. Second, LLM-written phishing has none
 of the misspellings and padding that separate the two model families here. The
@@ -55,8 +48,8 @@ in front of a larger model, as in the cascade above, is a practical design.
 Email assistants built on LLM agents~\citep{yao2023react} read untrusted
 messages and can act on them by replying, clicking or filing. Every inbound email
 then becomes a potential carrier of indirect prompt
-injection~\citep{greshake2023indirect}. A fast, calibrated text classifier fits
-naturally as a guard before such an agent. It can flag suspicious messages,
+injection~\citep{greshake2023indirect}. A fast, calibrated text classifier can
+guard such an agent. It can flag suspicious messages,
 withhold their links or tool calls, or require user confirmation, and its fixed
 false-positive operating points (Table~\ref{tab:operating}) give the operator an
 explicit trade-off. Our models were not trained for injection attacks, and the

@@ -27,7 +27,7 @@ CLASS_COLOR = {'0': '#257de0', '1': '#f47230'}
 TEXT, MUTED, GRID = '#191919', '#666666', '#e3e3e3'
 
 plt.rcParams.update({
-    'font.family': 'serif', 'font.serif': ['Times New Roman', 'Times', 'Nimbus Roman', 'DejaVu Serif'],
+    'font.family': 'serif', 'font.serif': ['Times New Roman', 'Liberation Serif', 'DejaVu Serif'],  # TrueType only (NeurIPS: Type 1 or TrueType)
     'font.size': 8, 'axes.titlesize': 8.5, 'axes.labelsize': 8, 'xtick.labelsize': 7, 'ytick.labelsize': 7,
     'legend.fontsize': 7, 'axes.edgecolor': MUTED, 'axes.labelcolor': TEXT, 'xtick.color': MUTED,
     'ytick.color': MUTED, 'text.color': TEXT, 'axes.spines.top': False, 'axes.spines.right': False,

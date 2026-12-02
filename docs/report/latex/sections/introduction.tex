@@ -3,13 +3,13 @@
 
 Email is still a common way into an organisation. A filter that reads the message
 text is one of the cheapest defences, because it needs no sender reputation, no
-link crawling and no attachment sandbox. The question for an NLP practitioner is
-which text representation to use. Sparse lexical features such as TF-IDF with a
+link crawling and no attachment sandbox. For such a filter, the main design choice
+is the text representation. Sparse lexical features such as TF-IDF with a
 linear classifier are fast, transparent and hard to beat on topical text
 classification~\citep{joachims1998text,metsis2006spam}. Pretrained Transformers
 such as BERT~\citep{devlin2019bert} and its distilled variant
 DistilBERT~\citep{sanh2019distilbert} bring contextual representations and
-subword tokenization, at a much higher compute cost and with a fixed input
+subword tokenisation, at a much higher compute cost and with a fixed input
 window.
 
 This project compares the two families under one protocol and asks three
@@ -23,8 +23,8 @@ questions.
 \end{enumerate}
 
 The 128-token DistilBERT is about one F1 point behind the linear SVM, and the
-difference is significant. Most of the paper explains that gap. Three quarters of
-the emails are longer than 128 tokens, so the transformer and the TF-IDF models
+difference is significant. Most of the paper explains that gap. Of all emails,
+72.3\% are longer than 128 tokens, so the transformer and the TF-IDF models
 do not see the same input. We separate the effect of input length from the
 effect of the architecture with a five-seed length ablation, then check what the
 test set measures with a data audit and a manual review of every error.

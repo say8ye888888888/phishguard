@@ -17,20 +17,43 @@
 \usepackage{graphicx}
 \usepackage{multirow}
 \usepackage{subcaption}
+\usepackage{float}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
 
 \graphicspath{{figures/}}
+
+% Replace the "Preprint." notice at the bottom of page 1 without editing the style file.
+\makeatletter
+\renewcommand{\@noticestring}{COMP7607 Natural Language Processing, Group 18 final project report.}
+\makeatother
 \input{numbers}
 
 \title{Reading More of the Email: TF-IDF Linear Models versus Fine-Tuned
 DistilBERT for Phishing Email Detection}
 
+% One block per author, separated by \And (and \AND for a forced line break),
+% as in the official template. The last line is the student ID.
 \author{%
-  Bai Ye\quad Hu Jiahui\quad Fu Hongbi\quad Xu Qianqian\quad Hu Yaozhong \\
-  COMP7607 Natural Language Processing, Group 18 \\
+  Bai Ye \\
   The University of Hong Kong \\
-  \texttt{3036790132, 3036791344, 3036790120, 3036837100, 3036791722}
+  \texttt{3036790132} \\
+  \And
+  Hu Jiahui \\
+  The University of Hong Kong \\
+  \texttt{3036791344} \\
+  \And
+  Fu Hongbi \\
+  The University of Hong Kong \\
+  \texttt{3036790120} \\
+  \AND
+  Xu Qianqian \\
+  The University of Hong Kong \\
+  \texttt{3036837100} \\
+  \And
+  Hu Yaozhong \\
+  The University of Hong Kong \\
+  \texttt{3036791722} \\
 }
 
 \begin{document}
@@ -53,6 +76,7 @@ DistilBERT for Phishing Email Detection}
 \bibliography{references}
 
 \appendix
+\input{sections/contributions}
 \input{sections/appendix}
 
 \end{document}

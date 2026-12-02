@@ -70,3 +70,7 @@ Ground rules
 - F5: demo_check.py extended (DistilBERT detect, dashboard sections, all-three filter = 14); PASS; README section 12 ticked.
 - FOLLOW-UP DONE 2026-12-02. pytest 9 passed, verify.py PASS, baseline hashes OK. Not committed.
 - Deslop pass over docs/report/latex/sections (backup /tmp/sections.bak2); cost caveat shortened; compiles, body 9 pages, 14 total.
+- Format check: bib venues normalised, author block in template \And style (name + student ID), course note as title footnote, British spelling, '72.3%' fix; body 9 pages, 14 total. Not committed.
+- Affiliation restored; Appendix A Team contributions added (from contribution_list.md), ack shortened; --no-deploy rendering fixed. Body 9 pages, 15 total.
+- Page-1 notice 'Preprint.' replaced by course line via \renewcommand{\@noticestring} in main.tex (sty untouched); title footnote removed.
+- Overleaf PDF check: Overleaf references.bib was stale; appendix floats pinned with [H] (float pkg), demo section moved before figures; figures re-rendered with TrueType Liberation Serif (was OpenType CFF). 15 pages.
