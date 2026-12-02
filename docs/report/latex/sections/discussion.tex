@@ -1,0 +1,65 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What the representation buys.}
+For this task, lexical evidence is close to sufficient, and a linear model over
+80,000 TF-IDF features captures it at negligible cost. The pretrained encoder
+adds subword generalisation to unseen spellings but loses most of each email to
+its input window. Controlling for that window (Section~\ref{sec:ablation}) turns
+``the transformer loses'' into ``the two are level''.
+
+\paragraph{Complementary errors suggest a cascade.}
+The calibrated SVM decides every email except those whose probability falls
+inside a band $(t, 1-t)$, which go to DistilBERT. We chose $t$ on validation as
+the value in $\{0.01, \dots, 0.49\}$ with the fewest errors among bands that
+route at most 10\% of emails. Both DistilBERT models select $t=0.10$, which
+routes 5.1\% of validation emails. Applied once to test
+(Table~\ref{tab:cascade}), the band routes 4.2\% of emails and lowers the error
+count from 34 to 28 with DistilBERT-128 and to 27 with DistilBERT-256 (F1 from
+98.11\% to 98.45\% and 98.50\%). Bands picked on test do better for one
+256-token run but not for its rerun. Routing about 4\% of emails adds 0.7--1.5 ms per email on average, about 5\% of
+the cost of running DistilBERT on every email.
+
+\begin{table}[t]
+  \caption{Cascade with the band chosen on validation ($t=0.10$). The calibrated
+  SVM makes one error fewer than the raw margin in Table~\ref{tab:main}.}
+  \label{tab:cascade}
+  \centering
+  \small
+  \begin{tabular}{lrrrrr}
+    \toprule
+    & Routed & SVM errors & \multicolumn{3}{c}{Errors} \\
+    \cmidrule(lr){4-6}
+    Split & emails & routed & SVM alone & + DistilBERT-128 & + DistilBERT-256 \\
+    \midrule
+    Validation & 125 (5.1\%) & 24 / 37 & 37 & 27 & 25 \\
+    Test       & 104 (4.2\%) & 27 / 34 & 34 & 28 & \textbf{27} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Relation to large language models.}
+Instruction-tuned LLMs can classify email zero-shot and explain their decisions in
+natural language, and they can also write fluent phishing
+emails~\citep{heiding2024devising}. Three findings from our audit apply to them
+as well. First, a test set dominated by older commercial spam, with campaign
+overlap and source artefacts, rewards memorising vocabulary, and an LLM evaluated
+on it would score well for the same reason. Second, LLM-written phishing has none
+of the misspellings and padding that separate the two model families here. The
+errors in Section~\ref{sec:errors} suggest that clean, well-written lures in the
+style of account notices are the hard case, and this dataset contains few of
+them. Third, cost still matters at mail-server scale, so a 0.17 ms linear filter
+in front of a larger model, as in the cascade above, is a practical design.
+
+\paragraph{Relation to LLM agents.}
+Email assistants built on LLM agents~\citep{yao2023react} read untrusted
+messages and can act on them by replying, clicking or filing. Every inbound email
+then becomes a potential carrier of indirect prompt
+injection~\citep{greshake2023indirect}. A fast, calibrated text classifier fits
+naturally as a guard before such an agent. It can flag suspicious messages,
+withhold their links or tool calls, or require user confirmation, and its fixed
+false-positive operating points (Table~\ref{tab:operating}) give the operator an
+explicit trade-off. Our models were not trained for injection attacks, and the
+label audit shows they detect spam more than targeted lures. A guard for agents
+would need training data for those threats, and its false positives on account
+notices would need the same attention as in Section~\ref{sec:errors}.

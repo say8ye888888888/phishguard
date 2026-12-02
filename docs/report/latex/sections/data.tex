@@ -1,0 +1,107 @@
+\section{Data and audit}
+\label{sec:data}
+
+\paragraph{Source and cleaning.}
+We use the Phishing Email Dataset of \citet{liu2024phishing}, a mirror of a Kaggle
+corpus with 18,650 records labelled ``Phishing Email'' (positive) or ``Safe
+Email''. We drop 16 records without text and 542 outside 10--200,000 characters.
+For duplicate detection, text is lowercased, URLs and standalone numbers are
+replaced by markers, and whitespace is collapsed. No normalised text carries
+both labels. Keeping one copy of each normalised duplicate removes 922 more
+records and leaves 17,170.
+
+\paragraph{Leakage-aware split.}
+Near duplicates are grouped with MinHash LSH~\citep{broder1997resemblance}
+(3-word shingles, 64 permutations, Jaccard threshold 0.85) and union-find. This
+gives 472 multi-member groups covering 1,250 emails. The largest has 22 members.
+\texttt{StratifiedGroupKFold} with seven folds and seed 42 assigns five folds to
+training, one to validation and one to test (Table~\ref{tab:split}). No group
+spans two subsets. Every model in this report uses this split, and the test set
+is never used for any choice.
+
+\begin{table}[t]
+  \caption{Fixed split and email length. Tokens are counted with the DistilBERT
+  WordPiece tokenizer, including the two special tokens.}
+  \label{tab:split}
+  \centering
+  \small
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    Subset & Safe & Phishing & Total & Median tokens & $>128$ tok. & $>256$ tok. \\
+    \midrule
+    Training   & 7,622  & 4,643 & 12,265 & 249 & 72.4\% & 48.6\% \\
+    Validation & 1,501  & 938   & 2,439  & 251 & 72.1\% & 49.3\% \\
+    Test       & 1,572  & 894   & 2,466  & 243 & 72.1\% & 47.8\% \\
+    \midrule
+    Total      & 10,695 & 6,475 & 17,170 & 248 & 72.3\% & 48.6\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Length.}
+Safe emails are longer than phishing emails in every subset: median 283 vs 201
+tokens (Figure~\ref{fig:lengths} in Appendix~\ref{app:figures}). At 128 tokens,
+75.9\% of safe and 66.4\% of phishing emails are truncated. A 128-token model therefore loses more context on
+the class it must not flag, which matters for false positives in
+Section~\ref{sec:errors}.
+
+\subsection{Audit}
+\label{sec:audit}
+
+\paragraph{Grouping quality.}
+We read one random pair from each of 40 random multi-member groups. In 27 the
+two emails are the same message with small edits, in 9 they share a template
+(daily mailers, search-engine submission spam), and in 4 they belong to one
+thread. None of the 40 joins unrelated emails.
+
+\paragraph{Residual overlap.}
+With 64 permutations MinHash misses some matches. For every test email we rescored
+the five most similar training emails by TF-IDF cosine with the exact shingle
+Jaccard. Thirty-seven test emails (30 phishing) have a training neighbour above
+the 0.85 threshold, and 359 have one above 0.5, mostly spam campaigns sent with
+small variations. The models make almost no mistakes on these 359 emails (LR 0,
+SVM 0, DistilBERT 1). Table~\ref{tab:overlap} removes them. The 37 missed
+duplicates move F1 by about 0.1 points. Template-level overlap is worth
+0.7--1.0 points for every model, and the ranking does not change. Test F1 here
+measures detection of campaigns similar to those in training and overstates
+performance on campaigns the model has never seen.
+
+\begin{table}[t]
+  \caption{Test phishing F1 (\%) after removing test emails with a similar
+  training email (exact 3-shingle Jaccard on normalised text).}
+  \label{tab:overlap}
+  \centering
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+    Test subset & Emails & LR & SVM & DistilBERT-128 \\
+    \midrule
+    Full test split                     & 2,466 & 97.77 & 98.05 & 97.06 \\
+    Without neighbours at $J\ge0.85$    & 2,429 & 97.69 & 97.98 & 96.96 \\
+    Without neighbours at $J\ge0.5$     & 2,107 & 96.97 & 97.36 & 96.10 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{What the label means.}
+We read a fixed random sample of 50 phishing-labelled and 30 safe-labelled emails.
+All 50 positives are unwanted mail. Only 3 are phishing in the narrow sense: one
+bank account-suspension lure and two prize or advance-fee scams that ask for
+contact details. The rest are commercial spam (35: pharmacy, adult, replica
+goods, loans), investment or document fraud (8) and obfuscated word-salad spam
+(4). A keyword proxy agrees. An account or credential noun within 200 characters
+of a verb such as \emph{verify}, \emph{suspend} or \emph{confirm} appears in 1.8\%
+of positives and 0.8\% of negatives. The 30 safe emails are Enron business mail
+(11), mailing-list posts (16), newsletters (2) and one unsolicited pension pitch.
+The task is therefore closer to spam-versus-ham than to credential-phishing
+detection. We keep the dataset's class names but limit our conclusions to this
+labelling scheme.
+
+\paragraph{Source artefacts.}
+The corpus merges older collections, and their preprocessing differs by class.
+The word \emph{enron} appears in 20.8\% of safe emails and in 0.02\% of phishing
+emails. Pre-tokenized punctuation (``\texttt{word , word}'') appears in 62.9\%
+and 74.9\%, and uppercase letters in 36.4\% and 20.0\%. Both linear models give
+\emph{enron} their largest negative weight (Appendix~\ref{app:features}), a
+shortcut~\citep{geirhos2020shortcut} that helps on this test split and would not
+transfer to another organisation's mail.

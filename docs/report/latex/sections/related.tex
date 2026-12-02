@@ -1,0 +1,51 @@
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Lexical text classification.}
+TF-IDF term weighting~\citep{salton1988term} with a linear SVM is a long-standing
+strong baseline for topical text categorisation~\citep{joachims1998text}.
+Efficient solvers such as LIBLINEAR~\citep{fan2008liblinear} make it cheap on
+sparse, high-dimensional features. Spam filtering adopted the same
+representations early, and the Enron-Spam studies~\citep{metsis2006spam} showed
+that simple lexical models already separate spam from ham well on public
+corpora.
+
+\paragraph{Pretrained Transformers.}
+The Transformer~\citep{vaswani2017attention} and masked-language-model
+pretraining in BERT~\citep{devlin2019bert} made fine-tuning a pretrained encoder
+the default for sentence and document classification~\citep{sun2019finetune}.
+DistilBERT~\citep{sanh2019distilbert} keeps most of BERT's accuracy with 40\%
+fewer parameters. All of these models read a WordPiece
+sequence~\citep{wu2016google} of bounded length, usually 512 tokens or fewer.
+Long-document variants such as Longformer~\citep{beltagy2020longformer} relax
+the limit with sparse attention. \citet{sun2019finetune} found that the choice of
+which part of a long text to keep matters for BERT classification, which
+motivates our length ablation.
+
+\paragraph{Evaluation hygiene.}
+Near-duplicate documents inflate test scores when they cross the train/test
+boundary. MinHash~\citep{broder1997resemblance} is the standard tool for finding
+them, and deduplication has been shown to matter even for large language
+models~\citep{lee2022deduplicating}. Label errors in benchmark test sets can
+change model rankings~\citep{northcutt2021pervasive}. Corpus artefacts such as
+source-specific vocabulary invite shortcut learning~\citep{geirhos2020shortcut}.
+Our dataset merges older corpora, including Enron mail~\citep{klimt2004enron}, so
+all three concerns apply. For comparing two classifiers on one test set we follow
+\citet{dietterich1998approximate} and use McNemar's
+test~\citep{mcnemar1947note}, together with bootstrap
+intervals~\citep{efron1993bootstrap}.
+
+\paragraph{Calibration.}
+SVM margin scores are not probabilities. Platt
+scaling~\citep{platt1999probabilistic} maps them to calibrated probabilities with
+a one-dimensional logistic fit. \citet{guo2017calibration} showed that modern
+neural networks can be miscalibrated too, so we calibrate all three models in
+the same way before choosing operating points.
+
+\paragraph{LLMs and email.}
+Large language models~\citep{brown2020language} can both write convincing
+phishing emails and help detect them~\citep{heiding2024devising}. LLM-based
+assistants and agents that read a user's mailbox~\citep{yao2023react} turn email
+text into an attack surface for indirect prompt
+injection~\citep{greshake2023indirect}. We return to these settings in
+Section~\ref{sec:discussion}.

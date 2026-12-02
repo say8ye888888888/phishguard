@@ -1,0 +1,75 @@
+\section{Main results}
+\label{sec:results}
+
+Table~\ref{tab:main} reports the three deployed models on the fixed test split,
+together with the seed-42 256-token DistilBERT from Section~\ref{sec:ablation}.
+That model was not deployed and is listed for reference.
+
+\begin{table}[t]
+  \caption{Test results (2,466 emails, 894 phishing). F1 intervals are 95\%
+  percentile bootstrap intervals. Validation F1 is the selection metric.}
+  \label{tab:main}
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    Model & Val.\ F1 & Acc. & Prec. & Rec. & F1 [95\% CI] & AP & FPR & Errors \\
+    \midrule
+    Logistic Regression & 96.99 & 98.38 & 97.66 & 97.87 & 97.77 [97.06, 98.41] & 99.79 & 1.34 & 40 \\
+    Linear SVM          & 97.92 & 98.58 & 97.67 & 98.43 & \textbf{98.05} [97.39, 98.64] & \textbf{99.87} & 1.34 & 35 \\
+    DistilBERT-128      & 97.31 & 97.85 & 96.26 & 97.87 & 97.06 [96.29, 97.85] & 99.73 & 2.16 & 53 \\
+    \midrule
+    DistilBERT-256 (seed 42) & 97.76 & 98.66 & 97.36 & 98.99 & 98.17 [97.52, 98.76] & 99.79 & 1.53 & 33 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{RQ1: DistilBERT-128 trails the SVM.}
+The linear SVM has the best validation F1 and is selected as the deployed default.
+On test it reaches 98.05\% F1. DistilBERT-128 reaches 97.06\% and makes 53 errors
+against the SVM's 35. The difference is significant. The SVM alone is right on 38
+emails and DistilBERT alone on 20 (McNemar $p=0.025$). The SVM and LR do not
+differ significantly (10 vs 5 discordant emails, $p=0.30$), and neither do LR and
+DistilBERT-128 ($p=0.12$). DistilBERT has the same recall as LR (97.87\%), so
+most of its deficit comes from false positives: 34 against 21 for each linear
+model. AP from the continuous scores is above 99.7\% for all three models, and
+the precision-recall curves differ only in the high-recall corner
+(Figure~\ref{fig:pr} in Appendix~\ref{app:figures}).
+
+\paragraph{Operating points change the ranking.}
+In deployment a filter is usually tuned to a false-positive budget instead of a
+0.5 threshold. After Platt scaling, all three models are well calibrated on test
+(ECE 0.69\% for the SVM, 0.80\% for LR and 1.31\% for DistilBERT).
+Table~\ref{tab:operating} and Figure~\ref{fig:operating}
+(Appendix~\ref{app:figures}) give recall at thresholds chosen on validation. At a
+0.5\% budget DistilBERT-128 keeps 94.97\% recall, slightly ahead of the SVM
+(94.63\%) and well ahead of LR (89.60\%). The SVM leads at 1\% and 2\%. The
+validation split holds only 1,501 safe emails, so a 0.5\% budget corresponds to
+about 7 errors and these thresholds are coarse. DistilBERT overshoots its 1\%
+target with a realised test FPR of 1.84\%.
+
+\begin{table}[t]
+  \caption{Operating points. Thresholds on the calibrated probability are chosen
+  on validation, and recall, precision and realised FPR are measured on test (\%).}
+  \label{tab:operating}
+  \centering
+  \small
+  \begin{tabular}{llrrrr}
+    \toprule
+    Target FPR & Model & Threshold & Recall & Precision & Realised FPR \\
+    \midrule
+    \multirow{3}{*}{0.5\%} & LR             & 0.948 & 89.60 & 99.75 & 0.13 \\
+                           & Linear SVM     & 0.906 & 94.63 & 99.41 & 0.32 \\
+                           & DistilBERT-128 & 0.964 & \textbf{94.97} & 98.95 & 0.57 \\
+    \midrule
+    \multirow{3}{*}{1\%}   & LR             & 0.656 & 97.76 & 97.87 & 1.21 \\
+                           & Linear SVM     & 0.655 & \textbf{98.21} & 98.10 & 1.08 \\
+                           & DistilBERT-128 & 0.778 & 97.43 & 96.78 & 1.84 \\
+    \midrule
+    \multirow{3}{*}{2\%}   & LR             & 0.407 & 98.99 & 96.20 & 2.23 \\
+                           & Linear SVM     & 0.370 & \textbf{99.11} & 96.72 & 1.91 \\
+                           & DistilBERT-128 & 0.216 & 98.99 & 95.16 & 2.86 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

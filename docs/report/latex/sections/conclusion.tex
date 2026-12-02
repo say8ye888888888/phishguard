@@ -1,0 +1,25 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+On a leakage-aware split of 17,170 emails, a TF-IDF linear SVM is the strongest
+deployed model, with 98.05\% phishing F1. Fine-tuned DistilBERT at 128 tokens is
+about one point behind. A controlled ablation attributes most of that gap to
+truncation. At 256 tokens every seed improves on test, the gain falls on emails
+longer than 256 tokens, and the seed-42 model ties with the SVM. The SVM reaches
+this level at about 1/680 of the 256-token model's training time and 1/200 of
+its inference time. The two families make different errors, so a cheap linear
+filter that escalates uncertain emails to a transformer is a promising design.
+For any model, LLMs included, the audit shows that this benchmark measures spam
+detection on campaigns similar to those in training. A high score on it says
+little about robustness to modern targeted phishing. Appendix~\ref{sec:limitations}
+lists the limitations of this study.
+
+\begin{ack}
+Bai Ye produced the video presentation and demonstration materials. Hu Jiahui led
+the Transformer experiments, the length ablation and its tooling. Fu Hongbi
+designed the system, implemented the initial code base and trained and tuned the
+models. Xu Qianqian built the inference benchmark, the cross-model error
+statistics and the TF-IDF feature comparison. Hu Yaozhong carried out the data
+audit, the manual error review and the training-cost accounting, wrote the
+report and documented reproduction from a clean clone.
+\end{ack}

@@ -1,0 +1,74 @@
+\section{Error analysis}
+\label{sec:errors}
+
+At least one deployed model is wrong on 80 of the 2,466 test emails: 36 false
+negatives (phishing predicted safe) and 44 false positives. We read all 80 in
+full. Each email got one primary category describing the text, plus a judgement
+of whether the text supports the label. The categories describe the emails, so
+the links we draw between categories and model families are hypotheses backed by
+per-model error counts.
+
+\paragraph{Shared and model-specific errors.}
+Fourteen of the 80 emails fool all three models. Errors specific to
+DistilBERT-128 are the largest group (35). The two linear models share most of
+their errors with each other (16 beyond the 14 common to all three), as expected
+from two classifiers on the same features. The remaining 15 are split over the
+other combinations (Table~\ref{tab:overlap-errors} in Appendix~\ref{app:figures}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{error_categories}
+  \caption{Manually assigned categories of all 80 test errors and how many errors
+  each deployed model makes in each category. Counts in parentheses are the
+  emails in the category.}
+  \label{fig:categories}
+\end{figure}
+
+\paragraph{RQ3: the two families fail on different emails.}
+Figure~\ref{fig:categories} shows the categories.
+\begin{itemize}
+  \item \textbf{TF-IDF misses padded and obfuscated spam.} Word-salad padding
+        (random dictionary words or literary quotations around a short offer) and
+        character obfuscation (\emph{vlagrra}, \emph{xanaex}, \emph{ciaalis})
+        account for 13 of LR's 19 false negatives and 9 of the SVM's 14. Padding
+        adds hundreds of neutral terms, and obfuscated words are out of
+        vocabulary. Of the four obfuscated spellings above, none is in the SVM's
+        80,000-term vocabulary. WordPiece still splits them into familiar pieces
+        (\emph{vlagrra} $\rightarrow$ \texttt{v \#\#lag \#\#rra}, \emph{ciaalis}
+        $\rightarrow$ \texttt{cia \#\#alis}), and DistilBERT-128 misses only 3 of
+        these 15 emails.
+  \item \textbf{The truncated transformer misses long spam that opens like news.}
+        Eight of DistilBERT-128's 19 false negatives are penny-stock reports,
+        seminar adverts and event listings with a median length of 1,150 tokens.
+        Their first 128 tokens read like financial or event news. The 256-token
+        model gets 7 of the 8 right.
+  \item \textbf{Very short notes fool every model.} Twelve false positives have a
+        median of 21 tokens (``promotion congrads !!!!'', ``fortune here's the
+        fortune link\ldots''). All three models fail on 5 of them. These emails
+        consist of a few words that the training data associates with spam.
+  \item \textbf{Account and transaction notices are the hard negatives.} Order
+        confirmations, a newsletter asking subscribers to update a user name and
+        password, and an internal portal launch (``log into \ldots{} now'') use
+        the vocabulary of credential phishing. Only five such emails appear,
+        because the data contain few credential lures (Section~\ref{sec:audit}).
+  \item \textbf{Non-English mail is flagged by default.} All five non-English safe
+        emails in the error set are flagged by DistilBERT-128, and three by every
+        model. Most foreign-language mail in the training data is spam.
+\end{itemize}
+
+\paragraph{Label quality.}
+For 72 of the 80 emails the label matches the text. For three false negatives the
+spam payload is missing (only quotations or a fragment remain). Five labels are
+questionable: a newsletter subscription confirmation, a time-travel plea and an
+18-token request for an agent's address, all labelled phishing, and two German
+advertising mailings labelled safe. These 8 errors (10\%) set a floor that a
+better model is not expected to remove.
+
+\paragraph{Longer input on the same errors.}
+Of DistilBERT-128's 32 errors on emails longer than 256 tokens, the 256-token
+model fixes 16. The 16 that remain are subscribed newsletters, markup-heavy pages,
+German adverts, trading notes and quoted-format spam, whose evidence lies past
+token 256 or outside the vocabulary. The longer model also introduces 3 errors
+that no deployed model makes: a journal call for papers, and two spam emails that
+begin with long runs of slashes or MIME headers. Net, it makes 33 errors against
+53 for DistilBERT-128 and 35 for the SVM.

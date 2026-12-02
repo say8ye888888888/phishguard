@@ -1,0 +1,46 @@
+\section{Models and evaluation protocol}
+\label{sec:method}
+
+\input{sections/architecture}
+
+Figure~\ref{fig:architecture} shows the pipeline. Every model is trained on the
+same 12,265 training emails and selected on the same 2,439 validation emails.
+
+\paragraph{TF-IDF linear models.}
+Both linear models use one scikit-learn~\citep{pedregosa2011scikit} pipeline:
+TF-IDF over unigrams and bigrams, at most 80,000 features, minimum document
+frequency 2, maximum document frequency 0.98, and sublinear term frequency. The
+vocabulary and IDF weights are fitted on training data only. Logistic regression
+and a linear SVM (LIBLINEAR~\citep{fan2008liblinear}) are each tuned over
+$C\in\{0.5,1,2\}$ by validation phishing F1. The selected values are $C=2$ for LR
+(validation F1 96.99\%) and $C=1$ for the SVM (97.92\%). Both models read the
+full email text.
+
+\paragraph{DistilBERT.}
+We fine-tune \texttt{distilbert-base-uncased}~\citep{sanh2019distilbert} with a
+binary classification head using Hugging Face
+Transformers~\citep{wolf2020transformers}. Settings are AdamW, learning rate
+$2\times10^{-5}$, weight decay 0.01, batch size 32, two epochs and seed 42,
+trained on CPU. Inputs are WordPiece sequences~\citep{wu2016google} truncated to
+\texttt{max\_length} tokens, and the deployed model uses 128. After each epoch the
+model is evaluated on validation, and the checkpoint with the highest validation
+phishing F1 is kept. Section~\ref{sec:ablation} changes only
+\texttt{max\_length}.
+
+\paragraph{Metrics and uncertainty.}
+Phishing is the positive class. The primary metric is phishing-class F1, and we
+also report accuracy, precision, recall, false-positive rate (FPR) and average
+precision (AP) from the continuous scores. For each model we compute a 95\%
+percentile bootstrap interval for F1 over 2,000 resamples of the test
+set~\citep{efron1993bootstrap}. Pairs of models are compared with an exact
+McNemar test on the emails where exactly one of them is
+correct~\citep{mcnemar1947note,dietterich1998approximate}. We do not correct for
+multiple comparisons.
+
+\paragraph{Calibration and operating points.}
+SVM and LR scores are margins, not probabilities. For all three models we fit
+Platt scaling~\citep{platt1999probabilistic} on the validation scores, after
+logit-transforming the DistilBERT softmax probability. For a target FPR of
+0.5\%, 1\% or 2\%, the threshold is the smallest calibrated value whose
+validation FPR stays within the target. The test set only reports the resulting
+recall, precision and realised FPR.

@@ -1,0 +1,58 @@
+\documentclass{article}
+
+% Course report: the preprint option gives a non-anonymous copy without line
+% numbers and without claiming acceptance at the conference.
+\usepackage[preprint]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+\graphicspath{{figures/}}
+\input{numbers}
+
+\title{Reading More of the Email: TF-IDF Linear Models versus Fine-Tuned
+DistilBERT for Phishing Email Detection}
+
+\author{%
+  Bai Ye\quad Hu Jiahui\quad Fu Hongbi\quad Xu Qianqian\quad Hu Yaozhong \\
+  COMP7607 Natural Language Processing, Group 18 \\
+  The University of Hong Kong \\
+  \texttt{3036790132, 3036791344, 3036790120, 3036837100, 3036791722}
+}
+
+\begin{document}
+
+\maketitle
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/data}
+\input{sections/method}
+\input{sections/results}
+\input{sections/ablation}
+\input{sections/cost}
+\input{sections/errors}
+\input{sections/discussion}
+\input{sections/conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

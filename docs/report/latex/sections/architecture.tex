@@ -1,0 +1,56 @@
+% System and evaluation pipeline (TikZ). Included from method.tex.
+\begin{figure}[t]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+      node distance=4mm and 6mm,
+      box/.style={draw=black!60, rounded corners=2pt, align=center, font=\scriptsize,
+                  minimum height=8mm, inner sep=3pt, fill=white},
+      data/.style={box, fill=black!4},
+      model/.style={box, fill=blue!6},
+      eval/.style={box, fill=orange!8},
+      arr/.style={-{Stealth[length=2mm]}, draw=black!60},
+      grp/.style={draw=black!30, dashed, rounded corners=3pt, inner sep=4pt}]
+    % Data preparation
+    \node[data] (raw) {Raw CSV\\18,650 emails};
+    \node[data, right=of raw] (clean) {Clean + exact\\dedup (17,170)};
+    \node[data, right=of clean] (lsh) {MinHash LSH\\near-dup groups};
+    \node[data, right=of lsh] (split) {Group-stratified split\\12,265 / 2,439 / 2,466};
+    \draw[arr] (raw) -- (clean);
+    \draw[arr] (clean) -- (lsh);
+    \draw[arr] (lsh) -- (split);
+    % Model branches
+    \node[model, below=9mm of clean, xshift=-6mm] (tfidf) {TF-IDF\\uni+bigram, 80k};
+    \node[model, right=of tfidf] (lin) {LR / Linear SVM\\$C$ chosen on val.};
+    \node[model, below=4mm of tfidf] (wp) {WordPiece\\truncate 128 / 256};
+    \node[model, right=of wp] (bert) {DistilBERT\\fine-tune 2 epochs};
+    \draw[arr] (tfidf) -- (lin);
+    \draw[arr] (wp) -- (bert);
+    \draw[arr] (split.south) |- ($(tfidf.north)+(0,3mm)$) -- (tfidf.north);
+    \draw[arr] (split.south) |- ($(wp.west)+(-4mm,0)$) -- (wp.west);
+    % Evaluation
+    \node[eval, right=10mm of lin] (cal) {Platt calibration\\FPR operating points};
+    \node[eval, right=10mm of bert] (stat) {Test metrics\\bootstrap CI, McNemar};
+    \node[eval, right=of cal] (err) {Error analysis\\manual review};
+    \node[eval, right=of stat] (cost) {Cost: training,\\inference timing};
+    \draw[arr] (lin) -- (cal);
+    \draw[arr] (bert) -- (stat);
+    \draw[arr] (lin.east) -- (stat.west);
+    \draw[arr] (bert.east) -- (cal.west);
+    \draw[arr] (cal) -- (err);
+    \draw[arr] (stat) -- (cost);
+    % Application
+    \node[box, fill=green!6, below=6mm of cost, xshift=-14mm] (app) {Streamlit app: single / batch scoring,\\dashboard, error browser};
+    \draw[arr] (err.south) -- ++(0,-3mm) -| (app.north);
+    \begin{scope}[on background layer]
+      \node[grp, fit=(raw)(split), label={[font=\scriptsize\itshape]above:Data preparation (\S\ref{sec:data})}] {};
+      \node[grp, fit=(tfidf)(bert), label={[font=\scriptsize\itshape]below:Models (\S\ref{sec:method})}] {};
+      \node[grp, fit=(cal)(cost), label={[font=\scriptsize\itshape]above:Evaluation (\S\ref{sec:results}--\ref{sec:errors})}] {};
+    \end{scope}
+  \end{tikzpicture}}
+  \caption{Pipeline. Every model reads the same group-stratified split. The test
+  subset is used only after all configurations are fixed on validation. Saved
+  models and predictions feed the evaluation scripts and the demonstration
+  system.}
+  \label{fig:architecture}
+\end{figure}
